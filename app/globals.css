@@ -530,7 +530,9 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin-bottom
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #060810;
+  background:
+    radial-gradient(ellipse 65% 65% at 70% 45%, rgba(56, 71, 255, 0.24), transparent 68%),
+    #060810;
   padding: clamp(80px, 11vw, 140px) 0;
   min-height: 680px;
 }
@@ -1009,7 +1011,8 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin-bottom
   z-index: 0;
   pointer-events: auto;
   overflow: hidden;
-  opacity: 0.65;
+  opacity: 0.72;
+  background: radial-gradient(ellipse 85% 55% at 50% 25%, rgba(30, 63, 216, 0.24), rgba(56, 189, 248, 0.08) 45%, transparent 75%);
   /* Feather the edges seamlessly into pure black */
   mask-image: radial-gradient(ellipse 85% 80% at 50% 50%, #000 30%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 50%, #000 30%, transparent 100%);

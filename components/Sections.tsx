@@ -9,15 +9,34 @@ import ShaderCard from "./ShaderCard";
 import { activities, focusAreas, identityItems, JOIN_ENDPOINT } from "@/lib/config";
 
 function ASCIIBackground({ shape = "horizon" }: { shape?: GradientASCIIShape }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        setInView(entries.some((e) => e.isIntersecting));
+      },
+      { rootMargin: "450px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
-    <div className="section-ascii-wrap" aria-hidden="true">
-      <GradientASCII
-        colors={['#1e3fd8', '#f6f8ff', '#a5d8ff', '#38bdf8']}
-        shape={shape}
-        characters=" =+xX0S8#@"
-        cellSize={18}
-        density={0.8}
-      />
+    <div ref={wrapRef} className="section-ascii-wrap" aria-hidden="true">
+      {inView && (
+        <GradientASCII
+          colors={['#1e3fd8', '#f6f8ff', '#a5d8ff', '#38bdf8']}
+          shape={shape}
+          characters=" =+xX0S8#@"
+          cellSize={18}
+          density={0.8}
+          intro={false}
+        />
+      )}
       <div className="section-ascii-vignette" />
     </div>
   );
@@ -112,7 +131,7 @@ export default function Sections() {
         <div className="focus-laser__bg" aria-hidden="true">
           <LaserFlow
             surfaceRef={focusCardRef}
-            beamPosition={0.58}
+            beamPosition={0.56}
             color="#3847ff"
             intensity={1.9}
             flare={1.4}
@@ -125,7 +144,7 @@ export default function Sections() {
             pulse={1.2}
             speed={1.2}
             mouseInteraction={true}
-            intro={true}
+            intro={false}
           />
         </div>
 
