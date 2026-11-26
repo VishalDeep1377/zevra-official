@@ -28,6 +28,8 @@ export default function Hero() {
           poster="/images/zevra-poster.jpg"
           aria-hidden="true"
           tabIndex={-1}
+          disablePictureInPicture
+          disableRemotePlayback
           onError={() => setVideoFailed(true)}
         >
           <source src="/videos/zevra-intro.mp4" type="video/mp4" />

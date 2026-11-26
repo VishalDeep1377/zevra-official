@@ -38,3 +38,11 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+node_modules/
+.next/
+out/
+dist/
+build/
+.env
+.env.local

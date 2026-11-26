@@ -289,7 +289,7 @@ h1, h2, h3, p { margin: 0; }
   filter: none;
 }
 
-/* Full-res video — bright, vivid, cinematic */
+/* Full-res video — bright, vivid, cinematic, hardware-accelerated */
 .hero__video {
   z-index: -3;
   object-fit: cover;
@@ -298,7 +298,12 @@ h1, h2, h3, p { margin: 0; }
   height: 100%;
   opacity: 0;
   filter: none;
-  transform: translateZ(0);
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
+  contain: strict;
   animation: videoFade 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
 }
 
@@ -333,7 +338,7 @@ h1, h2, h3, p { margin: 0; }
     );
 }
 
-/* Text backdrop — a soft bloom behind content only, not a full overlay */
+/* Text backdrop — clean crisp text without expensive full-screen filter lag */
 .hero__content {
   max-width: 860px;
   width: 100%;
@@ -344,8 +349,6 @@ h1, h2, h3, p { margin: 0; }
   animation: rise 1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
   position: relative;
   z-index: 2;
-  /* Subtle glow behind text block so it reads against any video frame */
-  filter: drop-shadow(0 0 48px rgba(9, 9, 9, 0.65));
 }
 
 .badge {
