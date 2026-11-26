@@ -1,0 +1,27 @@
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/manrope";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://zevra.club"),
+  title: "ZEVRA — AI & Software Development Club | SRMIST Kattankulathur",
+  description:
+    "ZEVRA is the AI & Software Development Club of the Department of Computer Applications, SRMIST Kattankulathur. Where intelligence evolves.",
+  icons: { icon: "/brand/zevra-z-mark.png" },
+  openGraph: {
+    title: "ZEVRA — Where Intelligence Evolves.",
+    description: "AI & Software Development Club, Department of Computer Applications, SRMIST Kattankulathur.",
+    type: "website",
+    images: ["/images/zevra-poster.jpg"],
+  },
+};
+
+export const viewport: Viewport = { themeColor: "#030303" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}

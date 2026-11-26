@@ -1,0 +1,84 @@
+.network-globe-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 440px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.network-globe-container:active {
+  cursor: grabbing;
+}
+
+.network-globe-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Bottom status pill matching Hero-26 style */
+.network-globe-status {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(7, 13, 28, 0.82);
+  border: 1px solid rgba(79, 140, 255, 0.28);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #c9d8ee;
+  font-size: 0.78rem;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.3s;
+  z-index: 3;
+}
+
+.network-globe-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 10px #38bdf8;
+  animation: globe-pulse 2s ease-in-out infinite;
+}
+
+@keyframes globe-pulse {
+  0%, 100% {
+    transform: scale(0.9);
+    opacity: 0.7;
+    box-shadow: 0 0 6px #38bdf8;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+    box-shadow: 0 0 14px #4f8cff;
+  }
+}
+
+@media (max-width: 768px) {
+  .network-globe-container {
+    min-height: 380px;
+  }
+  .network-globe-status {
+    font-size: 0.7rem;
+    padding: 5px 12px;
+    bottom: 12px;
+  }
+}
