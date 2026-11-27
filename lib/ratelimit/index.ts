@@ -8,7 +8,8 @@ export type RateLimitTier =
   | 'authSignup'
   | 'authReset'
   | 'apiJoin'
-  | 'dashboardApi';
+  | 'dashboardApi'
+  | 'discoveryAgents';
 
 export interface RateLimitResult {
   success: boolean;
@@ -62,13 +63,19 @@ const TIER_CONFIGS: Record<RateLimitTier, TierConfig> = {
     windowLabel: '1 m',
     prefix: 'rl:dashboard:api',
   },
+  discoveryAgents: {
+    requests: 12,
+    windowMs: 10 * 60 * 1000,
+    windowLabel: '10 m',
+    prefix: 'rl:discovery:agents',
+  },
 };
 
 // Local development-only in-memory fallback (never used when Redis is configured)
 const devMemoryStore = new Map<string, number[]>();
 let devFallbackWarned = false;
 
-function getRedisClient(): Redis | null {
+export function getRedisClient(): Redis | null {
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) return null;

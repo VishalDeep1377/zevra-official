@@ -1,2 +1,11 @@
 export { DISCOVERY_PILLAR } from './config';
-export type { DiscoveryItem } from './types';
+export { default as DiscoveryWorkspace } from './components/DiscoveryWorkspace';
+export type {
+  DiscoveryAgentRunSummary,
+  DiscoveryBookmark,
+  DiscoveryCatalogItem,
+  DiscoveryItem,
+  DiscoveryItemType,
+  DiscoveryWorkflow,
+  PricingTier,
+} from './types';
