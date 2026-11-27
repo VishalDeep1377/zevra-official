@@ -14,6 +14,7 @@ interface OAuthButtonProps {
 interface ProviderConfig {
   name: string;
   defaultLabel: string;
+  scopes?: string;
   queryParams?: Record<string, string>;
   icon: ReactNode;
 }
@@ -50,6 +51,7 @@ const PROVIDER_CONFIG: Record<OAuthProvider, ProviderConfig> = {
   github: {
     name: 'GitHub',
     defaultLabel: 'Continue with GitHub',
+    scopes: 'read:user user:email',
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path
@@ -83,6 +85,7 @@ function OAuthButton({
         provider,
         options: {
           redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
+          ...(config.scopes ? { scopes: config.scopes } : {}),
           ...(config.queryParams ? { queryParams: config.queryParams } : {}),
         },
       });

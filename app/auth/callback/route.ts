@@ -6,7 +6,10 @@ import { logAuthAuditEvent } from '@/lib/security/audit';
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
+  const oauthError = searchParams.get('error_description') || searchParams.get('error');
   const safeNext = sanitizeRedirectPath(searchParams.get('next'), '/dashboard');
+
+  let reason = oauthError || '';
 
   if (code) {
     const supabase = await createClient();
@@ -30,7 +33,17 @@ export async function GET(request: Request) {
       }
       return NextResponse.redirect(`${origin}${safeNext}`);
     }
+
+    if (error?.message) {
+      reason = error.message;
+    }
+  } else if (!reason) {
+    reason = 'Missing authorization code from provider.';
   }
 
-  return NextResponse.redirect(`${origin}/auth/auth-code-error`);
+  const errorUrl = new URL('/auth/auth-code-error', origin);
+  if (reason) {
+    errorUrl.searchParams.set('reason', reason.slice(0, 200));
+  }
+  return NextResponse.redirect(errorUrl);
 }

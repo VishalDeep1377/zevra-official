@@ -1,30 +1,34 @@
 import Link from 'next/link';
 import '@/app/(auth)/auth.css';
 
-export default function AuthCodeErrorPage() {
+interface AuthCodeErrorPageProps {
+  searchParams: Promise<{ reason?: string }>;
+}
+
+export default async function AuthCodeErrorPage({ searchParams }: AuthCodeErrorPageProps) {
+  const { reason } = await searchParams;
+  const displayReason =
+    reason?.trim() ||
+    'The authorization code was invalid, expired, or rejected by the authentication provider.';
+
   return (
     <div className="za-shell" style={{ gridTemplateColumns: '1fr' }}>
       <main className="za-main">
         <section className="za-card" aria-labelledby="auth-error-heading">
           <div className="za-card__head">
             <h1 id="auth-error-heading" className="za-card__title">
-              Verification link expired
+              Sign-in could not be completed
             </h1>
             <p className="za-card__sub">
-              That sign-in or email confirmation link is invalid or has already been used.
+              Your Google or GitHub sign-in session could not be verified.
             </p>
           </div>
 
-          <p className="za-alert za-alert--err">
-            For your security, PKCE verification codes expire quickly and work only once.
-          </p>
+          <p className="za-alert za-alert--err">{displayReason}</p>
 
           <div className="za-form" style={{ marginTop: 22 }}>
             <Link href="/login" className="za-btn za-btn--primary">
               Return to sign in
-            </Link>
-            <Link href="/forgot-password" className="za-btn za-btn--oauth">
-              Request a new recovery link
             </Link>
           </div>
         </section>
