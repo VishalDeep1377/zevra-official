@@ -45,7 +45,9 @@ function ASCIIBackground({ shape = "horizon" }: { shape?: GradientASCIIShape }) 
 
 function JoinModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "unconnected">("idle");
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     const d = ref.current;
@@ -58,21 +60,30 @@ function JoinModal({ open, onClose }: { open: boolean; onClose: () => void }) {
     e.preventDefault();
     if (!JOIN_ENDPOINT) return setStatus("unconnected");
     setStatus("sending");
+    setErrorMessage("");
     try {
       const res = await fetch(JOIN_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(Object.fromEntries(new FormData(e.currentTarget))),
       });
-      setStatus(res.ok ? "sent" : "error");
+      if (res.ok) {
+        setStatus("sent");
+        formRef.current?.reset();
+      } else {
+        const data = await res.json().catch(() => null);
+        setErrorMessage(data?.error || "That did not go through. Please try again.");
+        setStatus("error");
+      }
     } catch {
+      setErrorMessage("Network error. Please try again.");
       setStatus("error");
     }
   }
 
   return (
-    <dialog ref={ref} className="modal" onClose={() => { setStatus("idle"); onClose(); }} onClick={(e) => e.target === ref.current && onClose()}>
-      <form onSubmit={onSubmit} className="modal__body">
+    <dialog ref={ref} className="modal" onClose={() => { setStatus("idle"); setErrorMessage(""); onClose(); }} onClick={(e) => e.target === ref.current && onClose()}>
+      <form ref={formRef} onSubmit={onSubmit} className="modal__body">
         <h3>Become a member</h3>
         <p className="muted">Tell us who you are and what you want to build. We will get back to you.</p>
         <label>Full name<input name="name" required autoComplete="name" /></label>
@@ -80,16 +91,16 @@ function JoinModal({ open, onClose }: { open: boolean; onClose: () => void }) {
         <label>Register number<input name="registerNumber" required /></label>
         <label>Year and programme<input name="programme" placeholder="e.g. 2nd year, BCA" required /></label>
         <label>What are you most keen to work on?
-          <select name="interest" defaultValue="">
+          <select name="interest" defaultValue="" required>
             <option value="" disabled>Choose one</option>
-            <option>Artificial intelligence</option>
-            <option>Software development</option>
-            <option>Research</option>
-            <option>Not sure yet</option>
+            <option value="Artificial intelligence">Artificial intelligence</option>
+            <option value="Software development">Software development</option>
+            <option value="Research">Research</option>
+            <option value="Not sure yet">Not sure yet</option>
           </select>
         </label>
         {status === "unconnected" && <p role="status" className="note">Sign-up is not connected yet. Set NEXT_PUBLIC_JOIN_ENDPOINT to turn this form on.</p>}
-        {status === "error" && <p role="alert" className="note note--err">That did not go through. Please try again.</p>}
+        {status === "error" && <p role="alert" className="note note--err">{errorMessage || "That did not go through. Please try again."}</p>}
         {status === "sent" && <p role="status" className="note note--ok">Thanks, your details are in.</p>}
         <div className="modal__actions">
           <button type="button" className="btn btn--ghost" onClick={onClose}>Close</button>

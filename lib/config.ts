@@ -1,5 +1,5 @@
 // Central place for content that changes. Edit here, not in components.
-export const JOIN_ENDPOINT = process.env.NEXT_PUBLIC_JOIN_ENDPOINT ?? "";
+export const JOIN_ENDPOINT = process.env.NEXT_PUBLIC_JOIN_ENDPOINT || "/api/join";
 
 export const focusAreas = [
   { title: "Artificial Intelligence", body: "Exploring machine learning, generative AI, and intelligent systems through hands-on experimentation." },

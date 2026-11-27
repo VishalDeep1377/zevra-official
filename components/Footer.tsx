@@ -242,8 +242,8 @@ export default function Footer() {
               Kattankulathur, Chengalpattu<br />
               Tamil Nadu 603203
             </p>
-            <a className="zf__link" href="mailto:zevra@example.com">
-              zevra@example.com
+            <a className="zf__link" href="mailto:zevra.srm.official@gmail.com">
+              zevra.srm.official@gmail.com
             </a>
           </address>
         </div>

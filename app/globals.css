@@ -1120,12 +1120,14 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin-bottom
 }
 
 /* ---------- Modal ---------- */
-.modal { width: min(480px, 100% - 32px); max-height: 90svh; overflow: auto; padding: 0; border: 1px solid var(--line); border-radius: 20px; background: var(--navy); color: var(--text); }
+.modal { width: min(480px, 100% - 32px); max-height: 90svh; overflow: auto; padding: 0; border: 1px solid var(--line); border-radius: 20px; background: var(--navy); color: var(--text); color-scheme: dark; }
 .modal::backdrop { background: rgba(0,0,0,.75); backdrop-filter: blur(4px); }
 .modal__body { display: grid; gap: 16px; padding: 30px; }
 .modal__body h3 { font-size: 1.5rem; margin: 0; }
 .modal label { display: grid; gap: 6px; font-size: .85rem; font-weight: 600; }
-.modal input, .modal select { font: inherit; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line-soft); background: rgba(255,255,255,.04); color: var(--text); }
+.modal input, .modal select { font: inherit; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line-soft); background: rgba(255,255,255,.04); color: var(--text); color-scheme: dark; }
+.modal select option { background-color: #070d1c; color: #f4f6fb; }
+.modal select option[disabled] { color: #8a95ad; }
 .modal input:focus, .modal select:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(79,140,255,.25); }
 .modal__actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
 .modal__actions .btn { min-width: 0; padding: 12px 22px; }
