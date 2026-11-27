@@ -63,8 +63,20 @@ export default function SidebarNav({
   return (
     <>
       <aside
-        className={`zd-sidebar zd-glass${isCompact ? ' is-compact' : ''}${mobileOpen ? ' is-mobile-open' : ''}`}
+        className={`zd-sidebar zd-glass zd-glass--sheen${isCompact ? ' is-compact' : ''}${mobileOpen ? ' is-mobile-open' : ''}`}
         aria-label="ZEVRA 8-Pillar Navigation"
+        onPointerMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          e.currentTarget.style.setProperty(
+            '--mx',
+            `${(((e.clientX - rect.left) / rect.width) * 100).toFixed(1)}%`
+          );
+          e.currentTarget.style.setProperty(
+            '--my',
+            `${(((e.clientY - rect.top) / rect.height) * 100).toFixed(1)}%`
+          );
+        }}
       >
         {/* Top Brand Header */}
         <div className="zd-sidebar__top">
@@ -188,13 +200,14 @@ export default function SidebarNav({
                   onClick={onCloseMobile}
                 >
                   <span className="zd-nav-num">{pillar.number}</span>
-                  <span className="zd-nav-icon" style={{ color: isActive ? pillar.accent : undefined }}>
-                    <PillarIcon pillarKey={pillar.key} size={16} />
+                  <span className="zd-nav-icon zd-nav-icon--orb" style={{ color: pillar.accent }}>
+                    <PillarIcon pillarKey={pillar.key} size={15} />
                   </span>
                   <span className="zd-nav-copy">
                     <span className="zd-nav-label">{pillar.name}</span>
                     <span className="zd-nav-sub">{pillar.subtitle}</span>
                   </span>
+                  <ChevronRight size={13} className="zd-nav-chevron" aria-hidden="true" />
                 </Link>
               );
             })}
