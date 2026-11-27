@@ -1,7 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
+import Link from "next/link";
 import SafeImage from "./SafeImage";
+import { createClient, getSupabasePublicConfig } from "@/lib/supabase/client";
 
 /* ---------------------------------------------------------------
    EDIT THIS: the text shown in the hover "mega panel" and in the
@@ -56,12 +58,51 @@ export default function Nav() {
   const [hover, setHover] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("");
+  const [authUser, setAuthUser] = useState<{ label: string; avatarUrl: string | null } | null>(null);
   const headerRef = useRef<HTMLElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const progressRef = useRef<HTMLSpanElement>(null);
   const linksRef = useRef<HTMLElement>(null);
   const closeTimer = useRef<number | undefined>(undefined);
+
+  /* ---------- client-only auth hydration (keeps `/` static & cacheable) ---------- */
+  useEffect(() => {
+    if (!getSupabasePublicConfig()) return;
+    let mounted = true;
+    const supabase = createClient();
+
+    const syncUser = async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!mounted) return;
+      if (data.user) {
+        const meta = data.user.user_metadata as Record<string, string | undefined> | undefined;
+        const name = meta?.full_name || meta?.name || data.user.email || "Member";
+        const avatarUrl = meta?.avatar_url || meta?.picture || null;
+        setAuthUser({ label: name, avatarUrl });
+      } else {
+        setAuthUser(null);
+      }
+    };
+
+    syncUser();
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      if (session?.user) {
+        const meta = session.user.user_metadata as Record<string, string | undefined> | undefined;
+        const name = meta?.full_name || meta?.name || session.user.email || "Member";
+        const avatarUrl = meta?.avatar_url || meta?.picture || null;
+        setAuthUser({ label: name, avatarUrl });
+      } else {
+        setAuthUser(null);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
 
   /* ---------- desktop mega panel open / close ---------- */
   const openMega = useCallback((id?: string) => {
@@ -258,14 +299,45 @@ export default function Nav() {
         ))}
       </nav>
 
-      <a
-        href="#join"
-        className="nav__cta"
-        onClick={close}
-        onPointerEnter={(e) => e.pointerType === "mouse" && closeMega(60)}
-      >
-        <span>Join club</span>
-      </a>
+      <div className="nav__auth">
+        {authUser ? (
+          <Link
+            href="/dashboard"
+            className="nav__dash-chip"
+            onClick={close}
+            onPointerEnter={(e) => e.pointerType === "mouse" && closeMega(60)}
+          >
+            {authUser.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={authUser.avatarUrl} alt="" className="nav__avatar" />
+            ) : (
+              <span className="nav__avatar nav__avatar--initial" aria-hidden="true">
+                {authUser.label.slice(0, 1).toUpperCase()}
+              </span>
+            )}
+            <span>Dashboard</span>
+          </Link>
+        ) : (
+          <>
+            <Link
+              href="/login"
+              className="nav__signin"
+              onClick={close}
+              onPointerEnter={(e) => e.pointerType === "mouse" && closeMega(60)}
+            >
+              Sign In
+            </Link>
+            <Link
+              href="/signup"
+              className="nav__cta"
+              onClick={close}
+              onPointerEnter={(e) => e.pointerType === "mouse" && closeMega(60)}
+            >
+              <span>Get Started</span>
+            </Link>
+          </>
+        )}
+      </div>
 
       <button
         ref={toggleRef}
@@ -333,7 +405,22 @@ export default function Nav() {
             </a>
           ))}
         </nav>
-        <a href="#join" className="btn btn--gold" onClick={close}>Join club</a>
+        <div className="drawer__auth">
+          {authUser ? (
+            <Link href="/dashboard" className="btn btn--gold" onClick={close}>
+              Open Dashboard
+            </Link>
+          ) : (
+            <>
+              <Link href="/signup" className="btn btn--gold" onClick={close}>
+                Get Started
+              </Link>
+              <Link href="/login" className="btn btn--ghost" onClick={close}>
+                Sign In
+              </Link>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="nav__progress" aria-hidden="true"><span ref={progressRef} /></div>

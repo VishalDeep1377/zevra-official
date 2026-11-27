@@ -1,0 +1,398 @@
+/* Scoped Auth Namespace (.za-*) — isolated from landing page globals */
+.za-shell {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  background:
+    radial-gradient(ellipse 80% 60% at 15% 10%, rgba(79, 140, 255, 0.14), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 85% 90%, rgba(215, 173, 98, 0.1), transparent 55%),
+    #030303;
+  color: #f5f5f7;
+}
+
+.za-aside {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(28px, 4vw, 56px);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(circle at 25% 30%, rgba(7, 13, 28, 0.95), rgba(3, 3, 3, 0.98)),
+    #05070e;
+  overflow: hidden;
+}
+
+.za-aside::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 75% 25%, rgba(79, 140, 255, 0.12), transparent 50%);
+}
+
+.za-brand {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: #f5f5f7;
+  width: fit-content;
+}
+
+.za-brand__mark {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.za-brand__name {
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  font-size: 1rem;
+}
+
+.za-aside__body {
+  position: relative;
+  z-index: 1;
+  max-width: 480px;
+  margin-block: auto;
+  padding-block: 36px;
+}
+
+.za-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #d7ad62;
+  margin-bottom: 14px;
+}
+
+.za-aside__title {
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  margin: 0 0 18px 0;
+  color: #ffffff;
+}
+
+.za-aside__lead {
+  font-size: 1rem;
+  line-height: 1.65;
+  color: #b8bec9;
+  margin: 0 0 28px 0;
+}
+
+.za-pillar-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.za-pillar-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 0.8rem;
+  color: #e2e8f0;
+}
+
+.za-pillar-chip span:first-child {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 0.72rem;
+  color: #d7ad62;
+  font-weight: 700;
+}
+
+.za-aside__foot {
+  position: relative;
+  z-index: 1;
+  font-size: 0.8rem;
+  color: #8a95ad;
+}
+
+.za-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(24px, 4vw, 48px);
+}
+
+.za-mobile-brand {
+  display: none;
+  margin-bottom: 24px;
+}
+
+.za-card {
+  width: min(440px, 100%);
+  padding: clamp(24px, 4vw, 36px);
+  border-radius: 22px;
+  border: 1px solid rgba(215, 173, 98, 0.22);
+  background: rgba(7, 13, 28, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+.za-card__head {
+  margin-bottom: 24px;
+}
+
+.za-card__title {
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  margin: 0 0 6px 0;
+}
+
+.za-card__sub {
+  font-size: 0.9rem;
+  color: #b8bec9;
+  margin: 0;
+}
+
+.za-form {
+  display: grid;
+  gap: 16px;
+}
+
+.za-field {
+  display: grid;
+  gap: 6px;
+}
+
+.za-field__label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.za-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.za-link {
+  color: #f3d69b;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.za-link:hover {
+  text-decoration: underline;
+}
+
+.za-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.za-input {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(3, 3, 3, 0.65);
+  color: #f5f5f7;
+  font: inherit;
+  font-size: 0.94rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.za-input:focus {
+  outline: none;
+  border-color: #4f8cff;
+  box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.22);
+}
+
+.za-input--with-toggle {
+  padding-right: 44px;
+}
+
+.za-eye-btn {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: 0;
+  color: #8a95ad;
+  cursor: pointer;
+  padding: 6px;
+  display: grid;
+  place-items: center;
+}
+
+.za-eye-btn:hover {
+  color: #f5f5f7;
+}
+
+.za-check-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.83rem;
+  color: #b8bec9;
+  cursor: pointer;
+}
+
+.za-check-row input {
+  accent-color: #d7ad62;
+  width: 15px;
+  height: 15px;
+}
+
+.za-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.za-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.2s, box-shadow 0.2s, background 0.2s, opacity 0.2s;
+  text-decoration: none;
+}
+
+.za-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.za-btn--primary {
+  background: linear-gradient(135deg, #f3d69b, #d7ad62);
+  color: #080808;
+  box-shadow: 0 8px 24px rgba(215, 173, 98, 0.25);
+}
+
+.za-btn--primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px rgba(215, 173, 98, 0.4);
+}
+
+.za-btn--oauth {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f5f5f7;
+}
+
+.za-btn--oauth:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(79, 140, 255, 0.55);
+}
+
+.za-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8a95ad;
+}
+
+.za-divider::before,
+.za-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.za-alert {
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.za-alert--err {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+}
+
+.za-alert--ok {
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  color: #86efac;
+}
+
+.za-foot-note {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #b8bec9;
+}
+
+/* Password Strength Meter */
+.za-strength {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.za-strength__bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.za-strength__bar {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  transition: background 0.2s;
+}
+
+.za-strength__bar.is-weak { background: #ef4444; }
+.za-strength__bar.is-fair { background: #f59e0b; }
+.za-strength__bar.is-good { background: #38bdf8; }
+.za-strength__bar.is-strong { background: #22c55e; }
+
+.za-strength__meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: #8a95ad;
+}
+
+@media (max-width: 960px) {
+  .za-shell {
+    grid-template-columns: 1fr;
+  }
+  .za-aside {
+    display: none;
+  }
+  .za-mobile-brand {
+    display: inline-flex;
+  }
+}
