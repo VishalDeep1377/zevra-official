@@ -1232,6 +1232,8 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin-bottom
 }
 
 .zf__wrap {
+  position: relative;
+  z-index: 2;
   width: min(1180px, 100% - 2.5rem);
   margin-inline: auto;
   padding-block: 3.5rem 1.5rem;
@@ -1374,6 +1376,7 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin-bottom
   width: 42px;
   height: 42px;
   border-radius: 12px;
+  cursor: pointer;
   color: var(--zf-gold-2);
   border: 1px solid var(--zf-line);
   background: rgba(255, 255, 255, 0.02);
@@ -1555,6 +1558,10 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin-bottom
   .focus-grid { grid-template-columns: 1fr; }
   .identity__bento { grid-template-columns: 1fr; }
   .identity__bento > .ident-card:nth-child(n) { grid-column: span 1; }
+  .members-dome__stage {
+    height: clamp(360px, 56vh, 480px);
+    border-radius: 20px;
+  }
 }
 @media (max-width: 520px) {
   .grid--4 { grid-template-columns: 1fr; }

@@ -8,19 +8,19 @@ import RisingLines from "./RisingLines";
 type FooterLink = { label: string; href: string };
 
 const explore: FooterLink[] = [
-  { label: "Home", href: "/" },
-  { label: "About", href: "/about" },
-  { label: "Events", href: "/events" },
-  { label: "Projects", href: "/projects" },
-  { label: "Team", href: "/team" },
+  { label: "Home", href: "#top" },
+  { label: "About", href: "#about" },
+  { label: "Events", href: "#activities" },
+  { label: "Projects", href: "#focus" },
+  { label: "Team", href: "#members" },
 ];
 
 const community: FooterLink[] = [
-  { label: "Join ZEVRA", href: "/join" },
-  { label: "Workshops", href: "/events#workshops" },
-  { label: "Hackathons", href: "/events#hackathons" },
-  { label: "Gallery", href: "/gallery" },
-  { label: "Contact", href: "/contact" },
+  { label: "Join ZEVRA", href: "#join" },
+  { label: "Workshops", href: "#activities" },
+  { label: "Hackathons", href: "#activities" },
+  { label: "Gallery", href: "#members" },
+  { label: "Contact", href: "mailto:zevra.srm.official@gmail.com" },
 ];
 
 const socials: { label: string; href: string; icon: ReactNode }[] = [
@@ -47,7 +47,7 @@ const socials: { label: string; href: string; icon: ReactNode }[] = [
   },
   {
     label: "Instagram",
-    href: "https://instagram.com/",
+    href: "https://www.instagram.com/zevra._official/",
     icon: (
       <>
         <rect x="2" y="2" width="20" height="20" rx="5" />
@@ -58,7 +58,7 @@ const socials: { label: string; href: string; icon: ReactNode }[] = [
   },
   {
     label: "Email",
-    href: "mailto:zevra@example.com",
+    href: "mailto:zevra.srm.official@gmail.com",
     icon: (
       <>
         <rect x="2" y="4" width="20" height="16" rx="2" />
@@ -164,7 +164,7 @@ export default function Footer() {
               Workshops, hackathons and real projects in AI &amp; software development.
             </p>
           </div>
-          <a className="zf__btn" href="/join">
+          <a className="zf__btn" href="#join">
             Join the club <span aria-hidden="true">→</span>
           </a>
         </section>
@@ -192,7 +192,7 @@ export default function Footer() {
                     href={s.href}
                     aria-label={s.label}
                     target={s.href.startsWith("http") ? "_blank" : undefined}
-                    rel="noopener noreferrer"
+                    rel={s.href.startsWith("http") ? "noopener noreferrer" : undefined}
                     className="zf__social"
                   >
                     <svg

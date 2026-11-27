@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import GoogleOAuthButton from '@/features/auth/GoogleOAuthButton';
 import TurnstileWidget from '@/features/auth/TurnstileWidget';
+import LampLoginRig, { type LampAuthState } from '@/features/auth/components/LampLoginRig';
 import { loginSchema } from '@/lib/validations/auth';
 import { sanitizeRedirectPath } from '@/lib/security/redirect-guard';
 
@@ -13,6 +14,11 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const safeNext = sanitizeRedirectPath(searchParams.get('next'), '/dashboard');
+  const autoTurnOn = Boolean(
+    searchParams.get('error') ||
+      searchParams.get('message') ||
+      searchParams.get('verified') === 'true'
+  );
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,7 +27,16 @@ function LoginContent() {
   const [turnstileToken, setTurnstileToken] = useState('');
   const [website, setWebsite] = useState(''); // Honeypot
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
+
+  const lampState: LampAuthState = success
+    ? 'success'
+    : loading
+      ? 'loading'
+      : error
+        ? 'error'
+        : 'idle';
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -55,6 +70,7 @@ function LoginContent() {
         return;
       }
 
+      setSuccess(true);
       router.push(safeNext);
       router.refresh();
     } catch {
@@ -64,7 +80,8 @@ function LoginContent() {
   }
 
   return (
-    <section className="za-card" aria-labelledby="login-heading">
+    <LampLoginRig authState={lampState} autoTurnOn={autoTurnOn}>
+      <section className="za-card za-lamp-card" aria-labelledby="login-heading">
       <div className="za-card__head">
         <h2 id="login-heading" className="za-card__title">
           Welcome back
@@ -162,7 +179,8 @@ function LoginContent() {
           Create an account
         </Link>
       </p>
-    </section>
+      </section>
+    </LampLoginRig>
   );
 }
 
@@ -170,9 +188,11 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <section className="za-card">
-          <p className="za-card__sub">Loading sign-in...</p>
-        </section>
+        <div className="za-lamp-scene" data-lamp="off">
+          <section className="za-card" style={{ margin: 'auto' }}>
+            <p className="za-card__sub">Loading sign-in...</p>
+          </section>
+        </div>
       }
     >
       <LoginContent />

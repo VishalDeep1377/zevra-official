@@ -307,8 +307,8 @@ export default function Sections() {
             overlayBlurColor="#030303"
             imageBorderRadius="22px"
             openedImageBorderRadius="24px"
-            openedImageWidth="360px"
-            openedImageHeight="360px"
+            openedImageWidth="min(360px, 84vw)"
+            openedImageHeight="min(360px, 84vw)"
             grayscale={true}
           />
         </div>

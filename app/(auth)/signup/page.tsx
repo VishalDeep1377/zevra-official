@@ -6,6 +6,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import GoogleOAuthButton from '@/features/auth/GoogleOAuthButton';
 import PasswordStrengthMeter from '@/features/auth/PasswordStrengthMeter';
 import TurnstileWidget from '@/features/auth/TurnstileWidget';
+import LampLoginRig, { type LampAuthState } from '@/features/auth/components/LampLoginRig';
 import { signupSchema } from '@/lib/validations/auth';
 
 export default function SignupPage() {
@@ -23,6 +24,14 @@ export default function SignupPage() {
   const [verificationSent, setVerificationSent] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [resendMsg, setResendMsg] = useState('');
+
+  const lampState: LampAuthState = verificationSent
+    ? 'success'
+    : loading
+      ? 'loading'
+      : error
+        ? 'error'
+        : 'idle';
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -100,45 +109,48 @@ export default function SignupPage() {
 
   if (verificationSent) {
     return (
-      <section className="za-card" aria-labelledby="verify-heading">
-        <div className="za-card__head">
-          <h2 id="verify-heading" className="za-card__title">
-            Verify your email
-          </h2>
-          <p className="za-card__sub">
-            We sent a confirmation link to <strong>{email}</strong>.
+      <LampLoginRig authState="success" autoTurnOn>
+        <section className="za-card za-lamp-card" aria-labelledby="verify-heading">
+          <div className="za-card__head">
+            <h2 id="verify-heading" className="za-card__title">
+              Verify your email
+            </h2>
+            <p className="za-card__sub">
+              We sent a confirmation link to <strong>{email}</strong>.
+            </p>
+          </div>
+
+          <p className="za-alert za-alert--ok">
+            Click the link in your inbox to activate your MY ZEVRA workspace and sign in automatically.
           </p>
-        </div>
 
-        <p className="za-alert za-alert--ok">
-          Click the link in your inbox to activate your MY ZEVRA workspace and sign in automatically.
-        </p>
+          {resendMsg && (
+            <p className="za-card__sub" style={{ marginTop: 14 }}>
+              {resendMsg}
+            </p>
+          )}
 
-        {resendMsg && (
-          <p className="za-card__sub" style={{ marginTop: 14 }}>
-            {resendMsg}
-          </p>
-        )}
-
-        <div className="za-form" style={{ marginTop: 20 }}>
-          <button
-            type="button"
-            className="za-btn za-btn--oauth"
-            onClick={handleResend}
-            disabled={cooldown > 0}
-          >
-            {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend verification email'}
-          </button>
-          <Link href="/login" className="za-btn za-btn--primary">
-            Back to sign in
-          </Link>
-        </div>
-      </section>
+          <div className="za-form" style={{ marginTop: 20 }}>
+            <button
+              type="button"
+              className="za-btn za-btn--oauth"
+              onClick={handleResend}
+              disabled={cooldown > 0}
+            >
+              {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend verification email'}
+            </button>
+            <Link href="/login" className="za-btn za-btn--primary">
+              Back to sign in
+            </Link>
+          </div>
+        </section>
+      </LampLoginRig>
     );
   }
 
   return (
-    <section className="za-card" aria-labelledby="signup-heading">
+    <LampLoginRig authState={lampState}>
+      <section className="za-card za-lamp-card" aria-labelledby="signup-heading">
       <div className="za-card__head">
         <h2 id="signup-heading" className="za-card__title">
           Create your account
@@ -263,6 +275,7 @@ export default function SignupPage() {
           Sign in
         </Link>
       </p>
-    </section>
+      </section>
+    </LampLoginRig>
   );
 }

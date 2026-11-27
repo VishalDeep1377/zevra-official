@@ -396,3 +396,659 @@
     display: inline-flex;
   }
 }
+
+/* =========================================================
+   ZEVRA INTERACTIVE ANIMATED LAMP LOGIN RIG (.za-lamp-*)
+   Strictly scoped — zero global resets
+   ========================================================= */
+.za-lamp-scene {
+  --za-lamp-clr: #d7ad62;
+  --za-lamp-core: #fff7dc;
+  --za-lamp-strong: rgba(215, 173, 98, 0.65);
+  --za-lamp-soft: rgba(215, 173, 98, 0.25);
+  --za-lamp-beam-start: rgba(243, 214, 155, 0.85);
+  --za-lamp-beam-mid: rgba(215, 173, 98, 0.22);
+  --za-lamp-desk: radial-gradient(ellipse at center, rgba(215, 173, 98, 0.35) 0%, rgba(79, 140, 255, 0.08) 55%, transparent 75%);
+
+  position: relative;
+  width: 100%;
+  min-height: 100svh;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  background: radial-gradient(circle at 35% 45%, #070d1c 0%, #030303 85%);
+  color: #f5f5f7;
+  transition: background 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.za-lamp-scene[data-lamp="on"] {
+  background:
+    radial-gradient(circle at 78% 18%, rgba(79, 140, 255, 0.1), transparent 50%),
+    radial-gradient(circle at 35% 45%, #0d162b 0%, #030303 88%);
+}
+
+.za-lamp-scene[data-lamp-theme="cyber"] {
+  --za-lamp-clr: #4f8cff;
+  --za-lamp-core: #e0f2fe;
+  --za-lamp-strong: rgba(79, 140, 255, 0.65);
+  --za-lamp-soft: rgba(79, 140, 255, 0.25);
+  --za-lamp-beam-start: rgba(125, 185, 255, 0.85);
+  --za-lamp-beam-mid: rgba(79, 140, 255, 0.24);
+  --za-lamp-desk: radial-gradient(ellipse at center, rgba(79, 140, 255, 0.35) 0%, rgba(0, 229, 255, 0.08) 55%, transparent 75%);
+}
+
+.za-lamp-scene[data-lamp-theme="violet"] {
+  --za-lamp-clr: #c084fc;
+  --za-lamp-core: #f3e8ff;
+  --za-lamp-strong: rgba(192, 132, 252, 0.65);
+  --za-lamp-soft: rgba(147, 51, 234, 0.25);
+  --za-lamp-beam-start: rgba(216, 180, 254, 0.85);
+  --za-lamp-beam-mid: rgba(192, 132, 252, 0.24);
+  --za-lamp-desk: radial-gradient(ellipse at center, rgba(192, 132, 252, 0.35) 0%, rgba(147, 51, 234, 0.08) 55%, transparent 75%);
+}
+
+/* Night Sky Window */
+.za-lamp-night-sky {
+  position: absolute;
+  top: 84px;
+  left: 56px;
+  width: 150px;
+  height: 220px;
+  border-radius: 14px;
+  border: 3px solid rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, #040710 0%, #0a1122 100%);
+  overflow: hidden;
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8), 0 10px 30px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  opacity: 0.65;
+  transition: opacity 0.8s ease;
+  z-index: 1;
+}
+
+.za-lamp-scene[data-lamp="on"] .za-lamp-night-sky {
+  opacity: 0.25;
+}
+
+.za-lamp-window {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.za-lamp-window-frame {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.za-lamp-window-frame::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -110px;
+  bottom: -110px;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.za-lamp-stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, #fff, transparent),
+    radial-gradient(1px 1px at 42px 72px, #f3d69b, transparent),
+    radial-gradient(1.5px 1.5px at 90px 42px, #93c5fd, transparent),
+    radial-gradient(1px 1px at 124px 86px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 105px 140px, #d7ad62, transparent),
+    radial-gradient(1px 1px at 48px 176px, #fff, transparent);
+  animation: za-lamp-twinkle 4s ease-in-out infinite alternate;
+}
+
+@keyframes za-lamp-twinkle {
+  0% { opacity: 0.3; }
+  100% { opacity: 0.9; }
+}
+
+.za-lamp-room-light {
+  position: absolute;
+  top: -20%;
+  left: -10%;
+  width: 1050px;
+  height: 1050px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transform: scale(0.6);
+  background: radial-gradient(circle, var(--za-lamp-soft) 0%, transparent 70%);
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.za-lamp-scene[data-lamp="on"] .za-lamp-room-light {
+  opacity: 1;
+  transform: scale(1.35);
+}
+
+.za-lamp-fireflies {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  overflow: hidden;
+}
+
+.za-lamp-firefly {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--za-lamp-clr);
+  box-shadow: 0 0 10px var(--za-lamp-clr);
+  animation: za-firefly-move var(--duration) ease-in-out var(--delay) infinite alternate;
+  pointer-events: none;
+  transition: background-color 0.5s ease;
+  will-change: transform, opacity;
+}
+
+@keyframes za-firefly-move {
+  0% { transform: translate(var(--x1), var(--y1)) scale(0.8); opacity: 0.2; }
+  33% { transform: translate(var(--x2), var(--y2)) scale(1.2); opacity: 0.8; }
+  66% { transform: translate(var(--x3), var(--y3)) scale(0.9); opacity: 0.4; }
+  100% { transform: translate(var(--x4), var(--y4)) scale(1); opacity: 0.7; }
+}
+
+/* Topbar (Brand + Back to Home + Sound Toggle) */
+.za-lamp-topbar {
+  position: absolute;
+  top: 20px;
+  left: 28px;
+  right: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.za-lamp-brand,
+.za-lamp-sound-btn {
+  pointer-events: auto;
+}
+
+.za-lamp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: #f5f5f7;
+}
+
+.za-lamp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #b8bec9;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(7, 13, 28, 0.6);
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.za-lamp-brand:hover .za-lamp-back {
+  color: #f3d69b;
+  border-color: rgba(215, 173, 98, 0.45);
+}
+
+.za-lamp-sound-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(7, 13, 28, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #c9d1d9;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.za-lamp-sound-btn:hover {
+  color: #f3d69b;
+  border-color: rgba(215, 173, 98, 0.45);
+  transform: translateY(-2px);
+}
+
+/* Lamp Stage (Left Column) */
+.za-lamp-stage {
+  flex: 1.05;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+  padding-top: 40px;
+}
+
+.za-lamp-rig {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: scale(1.12);
+  transform-origin: center bottom;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.za-lamp-hint {
+  position: absolute;
+  top: -46px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(7, 13, 28, 0.85);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(215, 173, 98, 0.35);
+  color: #f3d69b;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  opacity: 0.95;
+  animation: za-float-hint 2.5s ease-in-out infinite;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  z-index: 20;
+}
+
+.za-lamp-scene[data-lamp="on"] .za-lamp-hint {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-12px);
+}
+
+@keyframes za-float-hint {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-5px); }
+}
+
+.za-lamp-finial {
+  width: 18px;
+  height: 8px;
+  background: linear-gradient(180deg, #f3d69b 0%, #9b742c 100%);
+  border-radius: 6px 6px 0 0;
+  box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.5);
+  z-index: 12;
+}
+
+.za-lamp-head {
+  width: 154px;
+  height: 60px;
+  background: linear-gradient(135deg, #1d2433 0%, #101624 60%, #070d1c 100%);
+  border-radius: 154px 154px 8px 8px;
+  box-shadow:
+    inset 0 2px 6px rgba(243, 214, 155, 0.2),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.85),
+    0 15px 30px rgba(0, 0, 0, 0.95);
+  position: relative;
+  z-index: 11;
+  border-bottom: 3px solid #0b0f19;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.5s ease;
+  will-change: transform;
+}
+
+.za-lamp-bulb {
+  width: 32px;
+  height: 14px;
+  background: #232a3b;
+  border-radius: 50% 50% 0 0;
+  margin-bottom: 2px;
+  transition: background 0.4s ease, box-shadow 0.4s ease;
+}
+
+.za-lamp-scene[data-lamp="on"] .za-lamp-bulb {
+  background: var(--za-lamp-core);
+  box-shadow: 0 0 20px 8px var(--za-lamp-clr);
+}
+
+.za-lamp-scene[data-lamp="on"] .za-lamp-head {
+  box-shadow:
+    inset 0 -4px 15px var(--za-lamp-soft),
+    inset 0 3px 6px rgba(255, 255, 255, 0.22),
+    0 15px 30px rgba(0, 0, 0, 0.9);
+}
+
+.za-lamp-glow {
+  position: absolute;
+  top: 52px;
+  width: 110px;
+  height: 28px;
+  background: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 45px 25px var(--za-lamp-strong), 0 0 90px 45px var(--za-lamp-soft);
+  opacity: 0;
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 10;
+  pointer-events: none;
+}
+
+.za-lamp-scene[data-lamp="on"] .za-lamp-glow {
+  opacity: 1;
+}
+
+/* Reactive filament states wired to LoginForm */
+.za-lamp-scene[data-lamp="on"][data-lamp-state="loading"] .za-lamp-glow {
+  animation: za-filament-pulse 1.2s ease-in-out infinite;
+}
+
+.za-lamp-scene[data-lamp="on"][data-lamp-state="error"] .za-lamp-glow {
+  box-shadow: 0 0 45px 25px rgba(239, 68, 68, 0.55), 0 0 90px 45px rgba(245, 158, 11, 0.25);
+  animation: za-filament-flicker 0.5s ease-in-out 2;
+}
+
+.za-lamp-scene[data-lamp="on"][data-lamp-state="success"] .za-lamp-glow {
+  box-shadow: 0 0 65px 35px rgba(243, 214, 155, 0.85), 0 0 120px 60px rgba(215, 173, 98, 0.4);
+}
+
+@keyframes za-filament-pulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+@keyframes za-filament-flicker {
+  0%, 100% { opacity: 1; }
+  30% { opacity: 0.45; }
+  60% { opacity: 0.95; }
+  80% { opacity: 0.6; }
+}
+
+.za-lamp-beam {
+  position: absolute;
+  top: 55px;
+  width: 600px;
+  height: 390px;
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, var(--za-lamp-beam-start) 0%, var(--za-lamp-beam-mid) 50%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 6;
+  pointer-events: none;
+  filter: blur(8px);
+  transform-origin: 50% 0%;
+  will-change: transform, opacity;
+}
+
+.za-lamp-scene[data-lamp="on"] .za-lamp-beam {
+  opacity: 0.92;
+}
+
+.za-lamp-neck {
+  width: 14px;
+  height: 10px;
+  background: linear-gradient(90deg, #9b742c 0%, #f3d69b 50%, #7d5b1f 100%);
+  border-radius: 3px;
+  z-index: 9;
+}
+
+.za-lamp-stem {
+  width: 8px;
+  height: 290px;
+  background: linear-gradient(90deg, #0b0f18 0%, #273145 45%, #0b0f18 100%);
+  position: relative;
+  z-index: 8;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
+  transition: box-shadow 0.4s ease;
+}
+
+.za-lamp-scene[data-lamp="on"] .za-lamp-stem {
+  box-shadow: 0 0 16px var(--za-lamp-soft);
+}
+
+.za-lamp-joint {
+  width: 18px;
+  height: 12px;
+  background: linear-gradient(90deg, #7d5b1f 0%, #f3d69b 50%, #7d5b1f 100%);
+  border-radius: 4px;
+  margin-top: -6px;
+  z-index: 9;
+}
+
+.za-lamp-base {
+  width: 120px;
+  height: 20px;
+  background: linear-gradient(180deg, #1d2433 0%, #0f1522 100%);
+  border-radius: 40px 40px 6px 6px;
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.14), 0 12px 24px rgba(0, 0, 0, 0.9);
+  position: relative;
+  z-index: 9;
+  border-bottom: 3px solid #06090f;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.za-lamp-base-ridge {
+  width: 80px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+}
+
+.za-lamp-desk {
+  position: absolute;
+  bottom: -42px;
+  width: 620px;
+  height: 115px;
+  background: var(--za-lamp-desk);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.za-lamp-scene[data-lamp="on"] .za-lamp-desk {
+  opacity: 1;
+}
+
+/* Pull String SVG & Handle */
+.za-lamp-cord-svg {
+  position: absolute;
+  top: 55px;
+  left: calc(50% + 58px);
+  width: 4px;
+  height: 4px;
+  overflow: visible;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.za-lamp-cord-svg path {
+  stroke: #9aa4b8;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  fill: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+}
+
+.za-lamp-handle {
+  position: absolute;
+  top: 145px;
+  left: calc(50% + 48px);
+  width: 22px;
+  height: 32px;
+  padding: 3px 4px;
+  background: linear-gradient(180deg, #f3d69b 0%, #d7ad62 60%, #8a6423 100%);
+  border-radius: 9px;
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.6), 0 4px 12px rgba(0, 0, 0, 0.85);
+  cursor: grab;
+  z-index: 12;
+  touch-action: none;
+  user-select: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  outline: none;
+  transition: box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.za-lamp-handle:hover,
+.za-lamp-handle:focus-visible {
+  filter: brightness(1.15);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.8),
+    0 6px 14px rgba(0, 0, 0, 0.9),
+    0 0 0 3px rgba(215, 173, 98, 0.35);
+}
+
+.za-lamp-handle.is-dragging {
+  cursor: grabbing;
+  filter: brightness(1.25);
+}
+
+.za-lamp-handle-bead {
+  width: 4px;
+  height: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: 2px;
+}
+
+/* Right Column: Illuminated ZEVRA Auth Card */
+.za-lamp-card-col {
+  flex: 1.15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  padding: 80px clamp(20px, 6vw, 80px) 40px;
+}
+
+.za-lamp-card-wrap {
+  position: relative;
+  width: min(440px, 100%);
+  border-radius: 24px;
+  opacity: 0.14;
+  transform: translateX(24px) scale(0.97);
+  filter: blur(6px);
+  transition:
+    opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.55s ease,
+    box-shadow 0.55s ease;
+}
+
+.za-lamp-scene[data-lamp="on"] .za-lamp-card-wrap {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+  filter: blur(0);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.72), 0 0 34px -6px var(--za-lamp-soft);
+}
+
+.za-lamp-card-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), var(--za-lamp-soft) 0%, transparent 65%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  z-index: 3;
+}
+
+.za-lamp-scene[data-lamp="on"] .za-lamp-card-glow {
+  opacity: 0.35;
+}
+
+.za-lamp-card-rim {
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1.5px;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), var(--za-lamp-clr), transparent);
+}
+
+.za-lamp-card-inner {
+  position: relative;
+  z-index: 2;
+}
+
+.za-lamp-card {
+  width: 100%;
+}
+
+@media (max-width: 960px) {
+  .za-lamp-scene {
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .za-lamp-night-sky {
+    display: none;
+  }
+
+  .za-lamp-topbar {
+    top: 14px;
+    left: 16px;
+    right: 16px;
+  }
+
+  .za-lamp-back span {
+    display: none;
+  }
+
+  .za-lamp-stage {
+    flex: 0 0 auto;
+    padding-top: 86px;
+    padding-bottom: 18px;
+  }
+
+  .za-lamp-rig {
+    transform: scale(0.84);
+  }
+
+  .za-lamp-stem {
+    height: 210px;
+  }
+
+  .za-lamp-card-col {
+    flex: 0 0 auto;
+    padding: 12px 16px 48px;
+  }
+
+  .za-lamp-card-wrap {
+    transform: translateY(16px) scale(0.98);
+  }
+
+  .za-lamp-scene[data-lamp="on"] .za-lamp-card-wrap {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .za-lamp-stars,
+  .za-lamp-hint,
+  .za-lamp-firefly {
+    animation: none !important;
+  }
+  .za-lamp-card-wrap,
+  .za-lamp-room-light,
+  .za-lamp-beam {
+    transition: none !important;
+  }
+}
