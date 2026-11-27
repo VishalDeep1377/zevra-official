@@ -38,9 +38,7 @@ export default function Hero() {
       <div className="hero__veil" aria-hidden="true" />
 
       <div className="hero__content">
-        <p className="badge"><span className="badge__dot" />AI &amp; Software Development Club</p>
-
-        
+        <p className="hero__wordmark" aria-label="ZEVRA">ZEVRA</p>
 
         <h1 className="hero__title">
           Where Intelligence <span className="gold-text">Evolves.</span>

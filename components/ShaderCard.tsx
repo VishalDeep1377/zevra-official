@@ -3,6 +3,98 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./ShaderCard.css";
 
+const VERTEX_SHADER = `#version 300 es
+in vec2 aPosition;
+void main() {
+  gl_Position = vec4(aPosition, 0.0, 1.0);
+}`;
+
+const FRAGMENT_SHADER = `#version 300 es
+precision highp float;
+out vec4 fragColor;
+uniform vec2 uResolution;
+uniform float uTime;
+uniform vec3 uColor1; // Base/outer flame glow
+uniform vec3 uColor2; // Mid plume flame
+uniform vec3 uColor3; // Hot luminous core
+uniform float uIntensity;
+
+// Hash & 2D noise functions
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+// Fractional Brownian Motion for turbulent flame simulation
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  mat2 rot = mat2(cos(0.52), sin(0.52), -sin(0.52), cos(0.52));
+  for (int i = 0; i < 5; ++i) {
+    v += a * noise(p);
+    p = rot * p * 2.08 + vec2(42.1, 19.3);
+    a *= 0.48;
+  }
+  return v;
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / uResolution.xy;
+
+  // Normalized coordinates: x from -1 to 1, y from 0 (bottom) to 1 (top)
+  float x = (uv.x - 0.5) * 2.0;
+  float y = uv.y;
+
+  float t = uTime * 0.9;
+
+  // Flame flow distortion: rises upward with natural turbulence
+  vec2 flameUv = vec2(x * 1.4, y * 1.8 - t * 0.7);
+  float n1 = fbm(flameUv);
+  float n2 = fbm(flameUv * 1.8 + vec2(n1 * 1.2, -t * 0.5));
+
+  // Taper: flame blooms at bottom and parabolic tapers upward
+  float taper = clamp(1.0 - y * 1.55, 0.0, 1.0);
+  taper = pow(taper, 1.25);
+
+  // Plume radius with organic turbulence
+  float plumeDist = abs(x + (n2 - 0.5) * 0.65 * taper);
+  float flameWidth = 0.58 * taper + 0.22 * n1 * taper;
+
+  // Smooth flame silhouette
+  float flame = smoothstep(flameWidth, flameWidth * 0.15, plumeDist) * taper;
+
+  // Additional micro-embers / wisps
+  float wisps = fbm(vec2(x * 3.5, y * 3.2 - t * 1.2));
+  flame += wisps * 0.18 * taper * smoothstep(0.7, 0.1, plumeDist);
+
+  // Vertical falloff: disappears smoothly towards middle of card
+  flame *= smoothstep(0.85, 0.08, y);
+  flame = clamp(flame * 1.35, 0.0, 1.0);
+
+  // Ambient bottom glow / horizon halo
+  float ambientGlow = exp(-y * 3.2) * exp(-abs(x) * 1.1) * 0.42;
+
+  // Multi-tier luminous coloring (Base -> Mid -> Hot Core)
+  vec3 col = mix(uColor1, uColor2, smoothstep(0.12, 0.65, flame));
+  col = mix(col, uColor3, smoothstep(0.55, 0.98, flame));
+  col += uColor1 * ambientGlow;
+
+  float alpha = clamp(flame * 0.92 + ambientGlow * 0.65, 0.0, 1.0) * uIntensity;
+
+  fragColor = vec4(col * alpha, alpha);
+}
+`;
+
 export type ShaderCardVariant = "gold" | "blue" | "amber" | "cyan";
 
 const PALETTES: Record<

@@ -6,7 +6,8 @@ import GradientASCII, { type GradientASCIIShape } from "./GradientASCII";
 import NetworkGlobe from "./NetworkGlobe";
 import LaserFlow from "./LaserFlow";
 import ShaderCard from "./ShaderCard";
-import { activities, focusAreas, identityItems, JOIN_ENDPOINT } from "@/lib/config";
+import DomeGallery from "./DomeGallery";
+import { activities, focusAreas, identityItems, memberGalleryImages, JOIN_ENDPOINT } from "@/lib/config";
 
 function ASCIIBackground({ shape = "horizon" }: { shape?: GradientASCIIShape }) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -275,6 +276,30 @@ export default function Sections() {
               buttonText="Connect With Us"
             />
           </div>
+        </div>
+      </section>
+
+      <section id="members" className="sec sec--members-dome" aria-label="ZEVRA Member Gallery">
+        <div className="wrap members-dome__header">
+          <p className="eyebrow">Club community</p>
+          <h2>The builders behind ZEVRA.</h2>
+          <p className="lead members-dome__lead">
+            Drag to explore our 3D member dome — click any tile to inspect and meet the contributors shaping the club.
+          </p>
+        </div>
+
+        <div className="members-dome__stage">
+          <DomeGallery
+            images={memberGalleryImages}
+            fit={0.55}
+            minRadius={460}
+            overlayBlurColor="#030303"
+            imageBorderRadius="22px"
+            openedImageBorderRadius="24px"
+            openedImageWidth="360px"
+            openedImageHeight="360px"
+            grayscale={true}
+          />
         </div>
       </section>
 

@@ -21,3 +21,23 @@ export const identityItems = [
   { title: "Welcome postcard", note: "Postmarked ZEVRA, est. 2026", src: "/images/zevra-postcard.png" },
   { title: "Crystal paperweight", note: "Engraved with the Z monogram", src: "/images/zevra-paperweight.png" },
 ];
+
+// Save club member photos as image-01.jpg through image-13.jpg inside public/images/members/
+export const memberGalleryImages = [
+  { src: "/images/members/image-01.jpg", alt: "ZEVRA Member 01" },
+  { src: "/images/members/image-02.jpg", alt: "ZEVRA Member 02" },
+  { src: "/images/members/image-03.jpg", alt: "ZEVRA Member 03" },
+  { src: "/images/members/image-04.jpg", alt: "ZEVRA Member 04" },
+  { src: "/images/members/image-05.jpg", alt: "ZEVRA Member 05" },
+  { src: "/images/members/image-06.jpg", alt: "ZEVRA Member 06" },
+  { src: "/images/members/image-07.jpg", alt: "ZEVRA Member 07" },
+  { src: "/images/members/image-08.jpg", alt: "ZEVRA Member 08" },
+  { src: "/images/members/image-09.jpg", alt: "ZEVRA Member 09" },
+  { src: "/images/members/image-10.jpg", alt: "ZEVRA Member 10" },
+  { src: "/images/members/image-11.jpg", alt: "ZEVRA Member 11" },
+  { src: "/images/members/image-12.jpg", alt: "ZEVRA Member 12" },
+  { src: "/images/members/image-13.jpg", alt: "ZEVRA Member 13" },
+  { src: "/images/members/image-14.jpg", alt: "ZEVRA Member 14" },
+  { src: "/images/members/image-15.jpg", alt: "ZEVRA Member 15" },
+  { src: "/images/members/image-16.jpg", alt: "ZEVRA Member 16" },
+];

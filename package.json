@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.0",
+    "@use-gesture/react": "^10.3.1",
     "gsap": "^3.15.1",
     "next": "^15.1.12",
     "react": "19.0.0",
