@@ -386,7 +386,7 @@ export default function Sections() {
           <dl className="event__facts">
             <div><dt>Date</dt><dd>02 December 2026</dd></div>
             <div><dt>Time</dt><dd>10:00 AM</dd></div>
-            <div><dt>Venue</dt><dd>FLABS Block 2, Seminar Hall, SRMIST Kattankulathur</dd></div>
+            <div><dt>Venue</dt><dd>FLABS Block 2, Seminar Hall, SRMIST KTR</dd></div>
           </dl>
           <ul className="event__people">
             <li><span>Organizing chair</span>Dr. S. Albert Antony Raj, Professor and Deputy Dean, College of Liberal Arts and Business Science, SRMIST KTR</li>
