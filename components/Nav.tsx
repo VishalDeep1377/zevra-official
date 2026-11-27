@@ -544,25 +544,17 @@ export default function Nav() {
               <span>Dashboard</span>
             </Link>
           ) : (
-            <>
-              <Link
-                href="/login"
-                className="nav__signin"
-                onClick={closeAll}
-                onPointerEnter={(e) => e.pointerType === "mouse" && closeMega(60)}
-              >
+            <Link
+              href="/login"
+              className="nav__cta"
+              onClick={closeAll}
+              onPointerEnter={(e) => e.pointerType === "mouse" && closeMega(60)}
+            >
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <LogIn size={14} aria-hidden="true" />
                 <span>Sign In</span>
-              </Link>
-              <Link
-                href="/signup"
-                className="nav__cta"
-                onClick={closeAll}
-                onPointerEnter={(e) => e.pointerType === "mouse" && closeMega(60)}
-              >
-                <span>Get Started</span>
-              </Link>
-            </>
+              </span>
+            </Link>
           )}
         </div>
 
@@ -806,19 +798,22 @@ export default function Nav() {
                   </div>
                 ) : (
                   <div className="nav-drawer__dock-grid">
+                    <a
+                      href="#join"
+                      className="nav-drawer__btn nav-drawer__btn--glass"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        closeDrawer({ restoreFocus: false, targetHash: "#join" });
+                      }}
+                    >
+                      <span>Join Club</span>
+                    </a>
                     <Link
                       href="/login"
-                      className="nav-drawer__btn nav-drawer__btn--glass"
-                      onClick={() => closeDrawer({ restoreFocus: false })}
-                    >
-                      <span>Sign In</span>
-                    </Link>
-                    <Link
-                      href="/signup"
                       className="nav-drawer__btn nav-drawer__btn--gold"
                       onClick={() => closeDrawer({ restoreFocus: false })}
                     >
-                      <span>Get Started</span>
+                      <span>Sign In</span>
                       <ArrowRight size={15} aria-hidden="true" />
                     </Link>
                   </div>
