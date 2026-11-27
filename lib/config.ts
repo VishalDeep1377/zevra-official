@@ -16,7 +16,7 @@ export const activities = [
 ];
 
 export const identityItems = [
-  { title: "Official club polo", note: "Midnight navy with silver-blue piping", src: "/images/zevra-polo.png" },
+  { title: "Official club polo", note: "Midnight navy with silver-blue piping", src: "/images/zevra-polo.png?v=2" },
   { title: "Club magazine", note: "Eight pages: About, Focus, Activities, Vision", src: "/images/zevra-magazine.png" },
   { title: "Welcome postcard", note: "Postmarked ZEVRA, est. 2026", src: "/images/zevra-postcard.png" },
   { title: "Crystal paperweight", note: "Engraved with the Z monogram", src: "/images/zevra-paperweight.png" },
