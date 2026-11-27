@@ -3,7 +3,7 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import GoogleOAuthButton from '@/features/auth/GoogleOAuthButton';
+import GoogleOAuthButton, { GitHubOAuthButton } from '@/features/auth/GoogleOAuthButton';
 import LampLoginRig from '@/features/auth/components/LampLoginRig';
 import { sanitizeRedirectPath } from '@/lib/security/redirect-guard';
 
@@ -23,15 +23,18 @@ function LoginContent() {
             Welcome to ZEVRA
           </h2>
           <p className="za-card__sub">
-            Sign in or create your MY ZEVRA workspace with Google.
+            Sign in or create your MY ZEVRA workspace with Google or GitHub.
           </p>
         </div>
 
-        <GoogleOAuthButton nextPath={safeNext} label="Continue with Google" />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <GoogleOAuthButton nextPath={safeNext} label="Continue with Google" />
+          <GitHubOAuthButton nextPath={safeNext} label="Continue with GitHub" />
+        </div>
 
         {errorMsg && (
           <p role="alert" className="za-alert za-alert--err" style={{ marginTop: 14 }}>
-            Unable to complete Google sign-in. Please try again.
+            Unable to complete sign-in. Please try again.
           </p>
         )}
 
