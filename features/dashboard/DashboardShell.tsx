@@ -1,26 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import {
-  Bell,
-  ChevronLeft,
-  ChevronRight,
-  Command,
-  FolderLock,
-  LayoutGrid,
-  LogOut,
-  Menu,
-  Search,
-  Settings,
-  User as UserIcon,
-  X,
-} from 'lucide-react';
-import SafeImage from '@/components/SafeImage';
-import { PILLARS } from '@/lib/pillars/registry';
-import { PillarIcon } from './PillarIcon';
+import { useEffect, useState } from 'react';
+import SidebarNav from './SidebarNav';
+import TopBar from './TopBar';
+import CommandPalette from './CommandPalette';
+import SpatialBootIntro from './SpatialBootIntro';
 import type { DashboardProfile, DashboardWorkspace } from './types';
+
+const SIDEBAR_STORAGE_KEY = 'zevra_sidebar_collapsed';
 
 interface DashboardShellProps {
   profile: DashboardProfile;
@@ -33,16 +20,35 @@ export default function DashboardShell({
   workspace,
   children,
 }: DashboardShellProps) {
-  const pathname = usePathname();
-  const router = useRouter();
-
-  const [collapsed, setCollapsed] = useState(false);
+  // Default to Compact 2x4 Slide-Door (172px); hydrate user preference in useEffect
+  const [collapsed, setCollapsed] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
-  const [cmdQuery, setCmdQuery] = useState('');
 
-  // Cmd/Ctrl + K shortcut for global 8-pillar switcher
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+      if (saved === 'false') {
+        setCollapsed(false);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -54,41 +60,94 @@ export default function DashboardShell({
         setMobileOpen(false);
       }
     };
+    const onOpenCmd = () => setCmdOpen(true);
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('zevra:open-command', onOpenCmd);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('zevra:open-command', onOpenCmd);
+    };
   }, []);
-
-  const activeTitle = useMemo(() => {
-    if (pathname === '/dashboard') return 'MY ZEVRA Hub';
-    if (pathname.startsWith('/dashboard/settings')) return 'Account & Settings';
-    if (pathname.startsWith('/dashboard/vault')) return 'Knowledge Vault';
-    const match = PILLARS.find((p) => pathname.startsWith(p.route));
-    return match ? `${match.number} · ${match.name}` : 'MY ZEVRA';
-  }, [pathname]);
-
-  const cmdItems = useMemo(() => {
-    const all = [
-      { label: 'MY ZEVRA Hub', sub: 'Personal overview', href: '/dashboard' },
-      ...PILLARS.map((p) => ({
-        label: `${p.number} · ${p.name}`,
-        sub: p.subtitle,
-        href: p.route,
-      })),
-      { label: 'Knowledge Vault', sub: 'Saved work & files', href: '/dashboard/vault' },
-      { label: 'Settings', sub: 'Profile & security', href: '/dashboard/settings' },
-    ];
-    const q = cmdQuery.trim().toLowerCase();
-    if (!q) return all;
-    return all.filter(
-      (item) =>
-        item.label.toLowerCase().includes(q) || item.sub.toLowerCase().includes(q)
-    );
-  }, [cmdQuery]);
-
-  const initial = (profile.full_name || profile.email || 'Z').slice(0, 1).toUpperCase();
 
   return (
     <div className={`zd-shell${collapsed ? ' is-collapsed' : ''}`}>
+      {/* Living Silk Aurora SVG Canvas for Crystal Liquid Glass Refraction */}
+      <div className="zd-aurora-bg" aria-hidden="true">
+        <svg
+          className="zd-aurora-svg"
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <defs>
+            <linearGradient id="zdSilkGold" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#7a5318" stopOpacity="0" />
+              <stop offset="32%" stopColor="#d7ad62" stopOpacity="0.85" />
+              <stop offset="65%" stopColor="#fff2cc" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="#7a5318" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="zdSilkSapphire" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#1b46a8" stopOpacity="0" />
+              <stop offset="40%" stopColor="#4f8cff" stopOpacity="0.85" />
+              <stop offset="75%" stopColor="#82b8ff" stopOpacity="0.7" />
+              <stop offset="100%" stopColor="#1b46a8" stopOpacity="0" />
+            </linearGradient>
+            <radialGradient id="zdCoreFlare" cx="76%" cy="44%" r="42%">
+              <stop offset="0%" stopColor="#f3d69b" stopOpacity="0.45" />
+              <stop offset="45%" stopColor="#4f8cff" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#03050a" stopOpacity="0" />
+            </radialGradient>
+            <filter id="zdBlurWide" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="28" />
+            </filter>
+            <filter id="zdBlurSharp" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="8" />
+            </filter>
+            <filter id="zdBlurSapphire" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="34" />
+            </filter>
+          </defs>
+
+          <rect width="1440" height="900" fill="url(#zdCoreFlare)" />
+
+          {/* Ribbon 2: Sapphire Blue Silk */}
+          <path
+            d="M -120 820 C 260 660, 560 470, 920 340 C 1180 245, 1340 160, 1540 80"
+            fill="none"
+            stroke="url(#zdSilkSapphire)"
+            strokeWidth="150"
+            strokeLinecap="round"
+            opacity="0.5"
+            filter="url(#zdBlurSapphire)"
+          />
+
+          {/* Ribbon 1: Champagne Gold Silk */}
+          <path
+            d="M -80 860 C 290 610, 520 340, 880 260 C 1140 202, 1320 110, 1520 10"
+            fill="none"
+            stroke="url(#zdSilkGold)"
+            strokeWidth="120"
+            strokeLinecap="round"
+            opacity="0.52"
+            filter="url(#zdBlurWide)"
+          />
+
+          {/* Crisp inner golden silk highlight fold */}
+          <path
+            d="M -60 850 C 310 595, 535 330, 895 252 C 1150 195, 1330 108, 1515 15"
+            fill="none"
+            stroke="url(#zdSilkGold)"
+            strokeWidth="28"
+            strokeLinecap="round"
+            opacity="0.65"
+            filter="url(#zdBlurSharp)"
+          />
+        </svg>
+        <div className="zd-aurora-grain" />
+      </div>
+
+      <SpatialBootIntro />
+
       {mobileOpen && (
         <div
           className="zd-mobile-backdrop"
@@ -97,253 +156,28 @@ export default function DashboardShell({
         />
       )}
 
-      <aside
-        className={`zd-sidebar${mobileOpen ? ' is-mobile-open' : ''}`}
-        aria-label="ZEVRA 8-Pillar Navigation"
-      >
-        <div className="zd-sidebar__top">
-          <Link
-            href="/dashboard"
-            className="zd-brand"
-            onClick={() => setMobileOpen(false)}
-          >
-            <SafeImage
-              src="/brand/zevra-z-mark.png"
-              alt="ZEVRA"
-              className="zd-brand__mark"
-              fallback={<span className="nav__mark nav__mark--text">Z</span>}
-            />
-            <span className="zd-brand__text">
-              <strong>MY ZEVRA</strong>
-              <span>OS Workspace</span>
-            </span>
-          </Link>
-
-          <button
-            type="button"
-            className="zd-icon-btn"
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            onClick={() => setCollapsed((v) => !v)}
-          >
-            {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-          </button>
-        </div>
-
-        <nav className="zd-sidebar__nav">
-          <Link
-            href="/dashboard"
-            title="MY ZEVRA Hub"
-            className={`zd-nav-item${pathname === '/dashboard' ? ' is-active' : ''}`}
-            onClick={() => setMobileOpen(false)}
-          >
-            <span className="zd-nav-icon">
-              <LayoutGrid size={18} aria-hidden="true" />
-            </span>
-            <span className="zd-nav-copy">
-              <span className="zd-nav-label">MY ZEVRA</span>
-              <span className="zd-nav-sub">Personal Hub</span>
-            </span>
-          </Link>
-
-          <p className="zd-sidebar__section-label">8 Core Pillars</p>
-
-          {PILLARS.map((pillar) => {
-            const isActive = pathname.startsWith(pillar.route);
-            return (
-              <Link
-                key={pillar.key}
-                href={pillar.route}
-                title={`${pillar.number} ${pillar.name} — ${pillar.subtitle}`}
-                className={`zd-nav-item${isActive ? ' is-active' : ''}`}
-                onClick={() => setMobileOpen(false)}
-              >
-                <span className="zd-nav-num">{pillar.number}</span>
-                <span className="zd-nav-icon" style={{ color: isActive ? pillar.accent : undefined }}>
-                  <PillarIcon pillarKey={pillar.key} size={17} />
-                </span>
-                <span className="zd-nav-copy">
-                  <span className="zd-nav-label">{pillar.name}</span>
-                  <span className="zd-nav-sub">{pillar.subtitle}</span>
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="zd-sidebar__foot">
-          <Link
-            href="/dashboard/vault"
-            title="Knowledge Vault"
-            className={`zd-nav-item${pathname.startsWith('/dashboard/vault') ? ' is-active' : ''}`}
-            onClick={() => setMobileOpen(false)}
-          >
-            <span className="zd-nav-icon">
-              <FolderLock size={17} aria-hidden="true" />
-            </span>
-            <span className="zd-nav-label">Knowledge Vault</span>
-          </Link>
-
-          <Link
-            href="/dashboard/settings"
-            title="Settings"
-            className={`zd-nav-item${pathname.startsWith('/dashboard/settings') ? ' is-active' : ''}`}
-            onClick={() => setMobileOpen(false)}
-          >
-            <span className="zd-nav-icon">
-              <Settings size={17} aria-hidden="true" />
-            </span>
-            <span className="zd-nav-label">Settings</span>
-          </Link>
-        </div>
-      </aside>
+      <SidebarNav
+        collapsed={collapsed}
+        onToggleCollapse={toggleCollapsed}
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
+      />
 
       <div className="zd-main-col">
-        <header className="zd-topbar">
-          <div className="zd-topbar__left">
-            <button
-              type="button"
-              className="zd-icon-btn zd-mobile-menu-btn"
-              aria-label="Open navigation menu"
-              onClick={() => setMobileOpen(true)}
-            >
-              <Menu size={18} />
-            </button>
-
-            <div className="zd-breadcrumb">
-              <span>MY ZEVRA</span>
-              <span aria-hidden="true">/</span>
-              <strong>{activeTitle}</strong>
-            </div>
-          </div>
-
-          <div className="zd-topbar__right">
-            <button
-              type="button"
-              className="zd-cmd-trigger"
-              onClick={() => setCmdOpen(true)}
-              aria-label="Quick switch pillars"
-            >
-              <Search size={14} aria-hidden="true" />
-              <span>Jump to pillar...</span>
-              <kbd className="zd-kbd">
-                <Command size={10} style={{ display: 'inline', verticalAlign: 'middle' }} /> K
-              </kbd>
-            </button>
-
-            <span className="zd-workspace-pill" title="Active Workspace">
-              {workspace.name}
-            </span>
-
-            <button type="button" className="zd-icon-btn" aria-label="Notifications">
-              <Bell size={16} />
-            </button>
-
-            <div className="zd-user-menu">
-              <button
-                type="button"
-                className="zd-user-btn"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((v) => !v)}
-              >
-                {profile.avatar_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={profile.avatar_url} alt="" className="zd-avatar" />
-                ) : (
-                  <span className="zd-avatar zd-avatar--fallback">{initial}</span>
-                )}
-                <span>{profile.full_name || profile.username}</span>
-              </button>
-
-              {menuOpen && (
-                <div className="zd-dropdown" role="menu">
-                  <div className="zd-dropdown__meta">
-                    <strong>{profile.full_name || profile.username}</strong>
-                    <span>{profile.email}</span>
-                  </div>
-                  <Link
-                    href="/dashboard/settings"
-                    className="zd-dropdown__item"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    <UserIcon size={15} />
-                    <span>Profile &amp; Settings</span>
-                  </Link>
-                  <Link
-                    href="/dashboard/vault"
-                    className="zd-dropdown__item"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    <FolderLock size={15} />
-                    <span>Knowledge Vault</span>
-                  </Link>
-                  <form action="/auth/signout" method="POST">
-                    <button type="submit" className="zd-dropdown__item zd-dropdown__item--danger">
-                      <LogOut size={15} />
-                      <span>Sign Out</span>
-                    </button>
-                  </form>
-                </div>
-              )}
-            </div>
-          </div>
-        </header>
+        <TopBar
+          profile={profile}
+          workspace={workspace}
+          menuOpen={menuOpen}
+          onToggleMenu={() => setMenuOpen((v) => !v)}
+          onCloseMenu={() => setMenuOpen(false)}
+          onOpenMobile={() => setMobileOpen(true)}
+          onOpenCommand={() => setCmdOpen(true)}
+        />
 
         <main className="zd-content">{children}</main>
       </div>
 
-      {cmdOpen && (
-        <div
-          className="zd-cmd-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Global Pillar Switcher"
-          onClick={() => setCmdOpen(false)}
-        >
-          <div className="zd-cmd-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="zd-cmd-input-row">
-              <Search size={16} color="#8a95ad" />
-              <input
-                type="text"
-                autoFocus
-                className="zd-cmd-input"
-                placeholder="Type a pillar name, number, or tool..."
-                value={cmdQuery}
-                onChange={(e) => setCmdQuery(e.target.value)}
-              />
-              <button
-                type="button"
-                className="zd-icon-btn"
-                aria-label="Close switcher"
-                onClick={() => setCmdOpen(false)}
-              >
-                <X size={15} />
-              </button>
-            </div>
-            <div className="zd-cmd-list">
-              {cmdItems.map((item) => (
-                <button
-                  key={item.href}
-                  type="button"
-                  className="zd-cmd-item"
-                  onClick={() => {
-                    setCmdOpen(false);
-                    setCmdQuery('');
-                    router.push(item.href);
-                  }}
-                >
-                  <span>{item.label}</span>
-                  <span style={{ fontSize: '0.76rem', color: '#8a95ad' }}>{item.sub}</span>
-                </button>
-              ))}
-              {cmdItems.length === 0 && (
-                <p style={{ padding: '16px', fontSize: '0.85rem', color: '#8a95ad' }}>
-                  No matching pillars found.
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
     </div>
   );
 }

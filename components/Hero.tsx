@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import SafeImage from "./SafeImage";
+import InstallAppButton from "./InstallAppButton";
 
 export default function Hero() {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -48,6 +49,7 @@ export default function Hero() {
         <div className="hero__actions">
           <a href="#join" className="btn btn--gold">Join ZEVRA</a>
           <a href="#activities" className="btn btn--ghost">Explore activities</a>
+          <InstallAppButton />
         </div>
       </div>
 

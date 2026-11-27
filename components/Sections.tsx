@@ -7,6 +7,7 @@ import NetworkGlobe from "./NetworkGlobe";
 import LaserFlow from "./LaserFlow";
 import ShaderCard from "./ShaderCard";
 import DomeGallery from "./DomeGallery";
+import ZevraLogo3D from "./ZevraLogo3D";
 import { activities, focusAreas, identityItems, memberGalleryImages, JOIN_ENDPOINT } from "@/lib/config";
 
 function ASCIIBackground({ shape = "horizon" }: { shape?: GradientASCIIShape }) {
@@ -179,7 +180,7 @@ export default function Sections() {
                 <span className="focus-ui-card__dot focus-ui-card__dot--red" />
                 <span className="focus-ui-card__dot focus-ui-card__dot--yellow" />
                 <span className="focus-ui-card__dot focus-ui-card__dot--green" />
-                <span className="focus-ui-card__title">ZEVRA — Focus Areas</span>
+                <span className="focus-ui-card__title">ZEVRA | Focus Areas</span>
               </div>
 
               {/* Bento grid of focus areas */}
@@ -295,7 +296,7 @@ export default function Sections() {
           <p className="eyebrow">Club community</p>
           <h2>The builders behind ZEVRA.</h2>
           <p className="lead members-dome__lead">
-            Drag to explore our 3D member dome — click any tile to inspect and meet the contributors shaping the club.
+            Drag to explore our 3D member dome. Click any tile to inspect and meet the contributors shaping the club.
           </p>
         </div>
 
@@ -319,12 +320,18 @@ export default function Sections() {
           <NetworkGlobe interactive={false} autoRotateSpeed={0.0015} />
         </div>
         <div className="wrap identity__content">
-          <div className="identity__header">
-            <p className="eyebrow">Club identity</p>
-            <h2>Crafted with purpose.</h2>
-            <p className="lead identity__lead">
-              Physical tokens, publication archives, and creative artifacts that embody the spirit of innovation.
-            </p>
+          <div className="identity__hero-split">
+            <div className="identity__header">
+              <p className="eyebrow">Club identity</p>
+              <h2>Crafted with purpose.</h2>
+              <p className="lead identity__lead">
+                Physical tokens, publication archives, and creative artifacts that embody the spirit of innovation.
+                Drag our 3D emblem to inspect the constellation sphere and orbital signature.
+              </p>
+            </div>
+            <div className="identity__logo-stage">
+              <ZevraLogo3D />
+            </div>
           </div>
           <div className="identity__bento">
             {identityItems.map((it, idx) => {

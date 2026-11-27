@@ -1,76 +1,27 @@
-import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
-import { PILLARS } from '@/lib/pillars/registry';
-import { PillarIcon } from '@/features/dashboard/PillarIcon';
+import { getDashboardContext } from '@/lib/dashboard/context';
+import DashboardHomeClient from '@/features/dashboard/DashboardHomeClient';
+import type { PillarActivityLog } from '@/features/dashboard/types';
 
 export default async function DashboardHubPage() {
+  const { userId, profile, workspace } = await getDashboardContext();
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
-  const { data: profile } = user
-    ? await supabase
-        .from('profiles')
-        .select('full_name, role, plan_tier')
-        .eq('id', user.id)
-        .maybeSingle()
-    : { data: null };
+  const { data: logsData, count } = await supabase
+    .from('pillar_activity_logs')
+    .select('id, pillar_key, action, metadata, created_at', { count: 'exact' })
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(20);
 
-  const displayName =
-    profile?.full_name ||
-    (user?.user_metadata?.full_name as string | undefined) ||
-    user?.email?.split('@')[0] ||
-    'Builder';
+  const logs = (logsData ?? []) as PillarActivityLog[];
 
   return (
-    <>
-      <section className="zd-hero-banner">
-        <div>
-          <p className="zd-eyebrow">MY ZEVRA · Personal Hub</p>
-          <h1 className="zd-page-title">Welcome back, {displayName}.</h1>
-          <p className="zd-page-sub">
-            One connected space to think, learn, create, and build. Launch any of the 8 ZEVRA
-            pillars below—your workspace context and history stay synced across every module.
-          </p>
-        </div>
-        <div className="zd-badges">
-          <span className="zd-pill zd-pill--gold">
-            Plan: {(profile?.plan_tier || 'free').toUpperCase()}
-          </span>
-          <span className="zd-pill">
-            Role: {(profile?.role || 'member').toUpperCase()}
-          </span>
-        </div>
-      </section>
-
-      <section aria-label="All 8 ZEVRA Pillars">
-        <div className="zd-grid-8">
-          {PILLARS.map((pillar) => (
-            <Link
-              key={pillar.key}
-              href={pillar.route}
-              className="zd-card zd-card--interactive"
-            >
-              <div className="zd-card__top">
-                <span className="zd-card__num" style={{ color: pillar.accent }}>
-                  {pillar.number}
-                </span>
-                <span style={{ color: pillar.accent, display: 'inline-flex' }}>
-                  <PillarIcon pillarKey={pillar.key} size={20} />
-                </span>
-              </div>
-              <div>
-                <h2 className="zd-card__title">{pillar.name}</h2>
-                <p className="zd-card__sub" style={{ color: pillar.accent }}>
-                  {pillar.subtitle}
-                </p>
-              </div>
-              <p className="zd-card__desc">{pillar.description}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
-    </>
+    <DashboardHomeClient
+      profile={profile}
+      workspace={workspace}
+      logs={logs}
+      totalActivityCount={count ?? logs.length}
+    />
   );
 }

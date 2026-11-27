@@ -41,8 +41,8 @@ export interface RisingLinesProps {
 }
 
 export default function RisingLines({
-  color = "#9333ea",
-  secondaryColor = "#c084fc",
+  color = "#d7ad62",
+  secondaryColor = "#4f8cff",
   accentColor = "#ffd77a",
   lineCount = 85,
   particleCount = 28,

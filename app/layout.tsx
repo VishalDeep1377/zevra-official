@@ -4,12 +4,20 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://zevra.club"),
-  title: "ZEVRA — AI & Software Development Club | SRMIST Kattankulathur",
+  title: "ZEVRA | AI & Software Development Club | SRMIST Kattankulathur",
   description:
     "ZEVRA is the AI & Software Development Club of the Department of Computer Applications, SRMIST Kattankulathur. Where intelligence evolves.",
-  icons: { icon: "/brand/zevra-z-mark.png" },
+  icons: {
+    icon: "/icons/icon-192.png",
+    apple: "/icons/apple-touch-icon.png",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "ZEVRA",
+  },
   openGraph: {
-    title: "ZEVRA — Where Intelligence Evolves.",
+    title: "ZEVRA | Where Intelligence Evolves.",
     description: "AI & Software Development Club, Department of Computer Applications, SRMIST Kattankulathur.",
     type: "website",
     images: ["/images/zevra-poster.jpg"],

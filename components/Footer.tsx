@@ -141,8 +141,8 @@ export default function Footer() {
       {/* Background Rising Lines animation */}
       <div className="zf__rising-wrap" aria-hidden="true">
         <RisingLines
-          color="#9333ea"
-          secondaryColor="#c084fc"
+          color="#d7ad62"
+          secondaryColor="#4f8cff"
           accentColor="#ffd77a"
           lineCount={90}
           particleCount={30}
@@ -253,6 +253,10 @@ export default function Footer() {
           <p className="zf__muted">
             &copy; {year} ZEVRA. All rights reserved.
           </p>
+          <div className="zf__legal">
+            <a className="zf__link" href="/privacy">Privacy Policy</a>
+            <a className="zf__link" href="/terms">Terms &amp; Conditions</a>
+          </div>
           <p className="zf__muted zf__made">
             Crafted by the <span className="zf__gold">ZEVRA</span> dev team
           </p>

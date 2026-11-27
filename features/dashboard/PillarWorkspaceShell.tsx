@@ -16,10 +16,10 @@ export default function PillarWorkspaceShell({
   return (
     <>
       <section
-        className="zd-hero-banner"
+        className="zd-hero-banner zd-glass"
         style={{
           borderColor: `${pillar.accent}44`,
-          background: `radial-gradient(ellipse 65% 90% at 90% 10%, ${pillar.accent}24, transparent 60%), linear-gradient(145deg, rgba(13, 21, 42, 0.92), rgba(6, 9, 19, 0.96))`,
+          background: `radial-gradient(ellipse 65% 90% at 90% 10%, ${pillar.accent}24, transparent 60%), linear-gradient(155deg, rgba(255, 255, 255, 0.08) 0%, rgba(13, 18, 32, 0.54) 48%, rgba(7, 10, 20, 0.72) 100%)`,
         }}
       >
         <div>
@@ -46,7 +46,7 @@ export default function PillarWorkspaceShell({
       <section aria-label={`${pillar.name} modules`}>
         <div className="zd-grid-3">
           {pillar.subModules.map((mod) => (
-            <article key={mod.title} className="zd-card">
+            <article key={mod.title} className="zd-card zd-glass">
               <div className="zd-card__top">
                 <span className="zd-card__num" style={{ color: pillar.accent }}>
                   {pillar.number}

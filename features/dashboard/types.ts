@@ -1,3 +1,5 @@
+import type { PillarKey } from '@/lib/pillars/registry';
+
 export interface DashboardProfile {
   id: string;
   email: string;
@@ -14,4 +16,12 @@ export interface DashboardWorkspace {
   name: string;
   slug: string;
   is_default: boolean;
+}
+
+export interface PillarActivityLog {
+  id: string;
+  pillar_key: PillarKey;
+  action: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
 }

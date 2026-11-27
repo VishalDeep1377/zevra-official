@@ -71,8 +71,7 @@ function LoginContent() {
       }
 
       setSuccess(true);
-      router.push(safeNext);
-      router.refresh();
+      window.location.assign(safeNext);
     } catch {
       setError('Unable to sign in right now. Please try again.');
       setLoading(false);
