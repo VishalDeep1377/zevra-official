@@ -17,6 +17,7 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(true);
   const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [website, setWebsite] = useState(''); // Honeypot
 
   const [loading, setLoading] = useState(false);
@@ -69,6 +70,7 @@ export default function SignupPage() {
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         setError(data?.error || 'Unable to create account.');
+        setTurnstileReset((n) => n + 1);
         setLoading(false);
         return;
       }
@@ -256,7 +258,7 @@ export default function SignupPage() {
           <span>I agree to the ZEVRA community guidelines &amp; acceptable use policy.</span>
         </label>
 
-        <TurnstileWidget onVerify={setTurnstileToken} />
+        <TurnstileWidget onVerify={setTurnstileToken} resetSignal={turnstileReset} />
 
         {error && (
           <p role="alert" className="za-alert za-alert--err">

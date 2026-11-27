@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 
 interface TurnstileWidgetProps {
   onVerify: (token: string) => void;
+  resetSignal?: number;
 }
 
 declare global {
@@ -18,26 +19,32 @@ declare global {
           'expired-callback'?: () => void;
         }
       ) => string;
+      reset?: (widgetId: string) => void;
       remove?: (widgetId: string) => void;
     };
   }
 }
 
-export default function TurnstileWidget({ onVerify }: TurnstileWidgetProps) {
-  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+export default function TurnstileWidget({ onVerify, resetSignal = 0 }: TurnstileWidgetProps) {
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
   const containerRef = useRef<HTMLDivElement>(null);
+  const widgetIdRef = useRef<string | undefined>(undefined);
+  const onVerifyRef = useRef(onVerify);
+
+  useEffect(() => {
+    onVerifyRef.current = onVerify;
+  }, [onVerify]);
 
   useEffect(() => {
     if (!siteKey || !containerRef.current) return;
 
-    let widgetId: string | undefined;
     const renderWidget = () => {
       if (!window.turnstile || !containerRef.current) return;
-      widgetId = window.turnstile.render(containerRef.current, {
+      widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
         theme: 'dark',
-        callback: (token) => onVerify(token),
-        'expired-callback': () => onVerify(''),
+        callback: (token) => onVerifyRef.current(token),
+        'expired-callback': () => onVerifyRef.current(''),
       });
     };
 
@@ -60,11 +67,20 @@ export default function TurnstileWidget({ onVerify }: TurnstileWidgetProps) {
     }
 
     return () => {
-      if (widgetId && window.turnstile?.remove) {
-        window.turnstile.remove(widgetId);
+      if (widgetIdRef.current && window.turnstile?.remove) {
+        window.turnstile.remove(widgetIdRef.current);
+        widgetIdRef.current = undefined;
       }
     };
-  }, [siteKey, onVerify]);
+  }, [siteKey]);
+
+  // Reset single-use Turnstile token after failed form submission
+  useEffect(() => {
+    if (resetSignal > 0 && widgetIdRef.current && window.turnstile?.reset) {
+      onVerifyRef.current('');
+      window.turnstile.reset(widgetIdRef.current);
+    }
+  }, [resetSignal]);
 
   if (!siteKey) return null;
 

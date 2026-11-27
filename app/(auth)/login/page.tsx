@@ -25,6 +25,7 @@ function LoginContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [website, setWebsite] = useState(''); // Honeypot
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -66,6 +67,7 @@ function LoginContent() {
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         setError(data?.error || 'Invalid email or password.');
+        setTurnstileReset((n) => n + 1);
         setLoading(false);
         return;
       }
@@ -159,7 +161,7 @@ function LoginContent() {
           <span>Keep my session active on this device</span>
         </label>
 
-        <TurnstileWidget onVerify={setTurnstileToken} />
+        <TurnstileWidget onVerify={setTurnstileToken} resetSignal={turnstileReset} />
 
         {error && (
           <p role="alert" className="za-alert za-alert--err">

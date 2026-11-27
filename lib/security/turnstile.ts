@@ -7,8 +7,8 @@ export async function verifyTurnstileToken(
   token: string | null | undefined,
   remoteIp?: string | null
 ): Promise<{ success: boolean; error?: string }> {
-  const secretKey = process.env.TURNSTILE_SECRET_KEY;
-  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const secretKey = process.env.TURNSTILE_SECRET_KEY?.trim();
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
 
   if (!secretKey || !siteKey) {
     if (process.env.NODE_ENV !== 'production') {
@@ -40,8 +40,12 @@ export async function verifyTurnstileToken(
       return { success: false, error: 'Security verification service unavailable.' };
     }
 
-    const data = (await res.json()) as { success?: boolean };
+    const data = (await res.json()) as {
+      success?: boolean;
+      'error-codes'?: string[];
+    };
     if (!data.success) {
+      console.warn('[turnstile] siteverify failed:', data['error-codes'] ?? []);
       return { success: false, error: 'Security verification failed. Please try again.' };
     }
 
