@@ -87,7 +87,7 @@ const drawerNavCards = [
     id: "activities",
     num: "03",
     label: "Activities",
-    subtitle: "Workshops, Hackathons & Shipped Work",
+    subtitle: "Workshops & Hackathons",
     Icon: Rocket,
   },
   {
@@ -647,7 +647,7 @@ export default function Nav() {
                     className="nav-drawer__brand"
                     onClick={() => closeDrawer({ restoreFocus: false })}
                   >
-                    <span className="nav-drawer__logo-box">
+                    <span className="nav-drawer__logo-halo">
                       <SafeImage
                         src="/brand/zevra-z-mark.png"
                         alt="ZEVRA"
@@ -656,7 +656,10 @@ export default function Nav() {
                       />
                     </span>
                     <span className="nav-drawer__wordmark">ZEVRA</span>
-                    <span className="nav-drawer__pill">SRMIST</span>
+                    <span className="nav-drawer__pill">
+                      <span className="nav-drawer__pill-dot" aria-hidden="true" />
+                      <span>SRMIST · LIVE</span>
+                    </span>
                   </Link>
 
                   <button
@@ -679,7 +682,7 @@ export default function Nav() {
                     aria-label="Filter navigation and ecosystem"
                     className="nav-drawer__search-input"
                   />
-                  {searchQuery.length > 0 && (
+                  {searchQuery.length > 0 ? (
                     <button
                       type="button"
                       className="nav-drawer__search-clear"
@@ -688,6 +691,8 @@ export default function Nav() {
                     >
                       <X size={14} aria-hidden="true" />
                     </button>
+                  ) : (
+                    <kbd className="nav-drawer__kbd" aria-hidden="true">⌘K</kbd>
                   )}
                 </div>
               </div>
@@ -697,15 +702,20 @@ export default function Nav() {
                 {filteredCards.length > 0 && (
                   <div className="nav-drawer__section">
                     <p className="nav-drawer__label nav-drawer__stagger">NAVIGATION</p>
-                    <nav aria-label="Mobile sections" className="nav-drawer__cards">
-                      {filteredCards.map((card) => {
+                    <nav
+                      aria-label="Mobile sections"
+                      className={`nav-drawer__cards${normalizedQuery ? "" : " nav-drawer__bento"}`}
+                    >
+                      {filteredCards.map((card, idx) => {
                         const Icon = card.Icon;
                         const isActive = active === card.id;
+                        const isHero = !normalizedQuery && idx === 0;
+                        const isSplit = !normalizedQuery && (idx === 1 || idx === 2);
                         return (
                           <a
                             key={card.id}
                             href={`#${card.id}`}
-                            className={`nav-drawer__card nav-drawer__stagger${isActive ? " is-active" : ""}`}
+                            className={`nav-drawer__card nav-drawer__stagger${isActive ? " is-active" : ""}${isHero ? " is-hero" : ""}${isSplit ? " is-split" : ""}`}
                             aria-current={isActive ? "location" : undefined}
                             onClick={(e) => {
                               e.preventDefault();
@@ -733,14 +743,18 @@ export default function Nav() {
                 {filteredChips.length > 0 && (
                   <div className="nav-drawer__section">
                     <p className="nav-drawer__label nav-drawer__stagger">ECOSYSTEM</p>
-                    <div className="nav-drawer__eco-strip nav-drawer__stagger" data-no-drawer-drag="true">
-                      {filteredChips.map((chip) => {
+                    <div
+                      className="nav-drawer__eco-strip nav-drawer__ecosystem nav-drawer__stagger"
+                      data-no-drawer-drag="true"
+                    >
+                      {filteredChips.map((chip, idx) => {
                         const ChipIcon = chip.Icon;
+                        const tone = idx % 2 === 0 ? "gold" : "blue";
                         return (
                           <Link
                             key={chip.href}
                             href={chip.href}
-                            className="nav-drawer__eco-chip"
+                            className={`nav-drawer__eco-chip nav-drawer__eco-chip--${tone}`}
                             onClick={() => closeDrawer({ restoreFocus: false })}
                           >
                             <ChipIcon size={14} aria-hidden="true" />
