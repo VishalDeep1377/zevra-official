@@ -101,6 +101,32 @@ export default function VoiceMicButton({ onTranscript, onError }: VoiceMicButton
       return;
     }
 
+    onError?.('');
+
+    if (typeof window !== 'undefined' && !window.isSecureContext) {
+      onError?.('Microphone requires HTTPS. Open the app over https:// to use voice input.');
+      return;
+    }
+
+    // Explicitly request mic permission via getUserMedia first so mobile PWAs
+    // trigger the native OS/browser permission prompt reliably.
+    if (navigator.mediaDevices?.getUserMedia) {
+      try {
+        const probeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        probeStream.getTracks().forEach((t) => t.stop());
+      } catch (err) {
+        const name = err instanceof Error ? err.name : '';
+        if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          onError?.('No microphone detected on this device.');
+        } else {
+          onError?.(
+            'Microphone permission is blocked. Allow Microphone in your browser or app settings and try again.'
+          );
+        }
+        return;
+      }
+    }
+
     const win = window as unknown as {
       SpeechRecognition?: SpeechRecognitionCtor;
       webkitSpeechRecognition?: SpeechRecognitionCtor;
@@ -119,10 +145,13 @@ export default function VoiceMicButton({ onTranscript, onError }: VoiceMicButton
         };
         rec.onerror = (ev) => {
           setRecording(false);
-          if (ev.error === 'network' || ev.error === 'service-not-allowed') {
+          if (
+            ev.error === 'network' ||
+            ev.error === 'service-not-allowed' ||
+            ev.error === 'not-allowed'
+          ) {
+            // Many mobile PWAs allow getUserMedia + MediaRecorder even when SpeechRecognition is restricted
             void startMediaRecorderFallback();
-          } else if (ev.error === 'not-allowed') {
-            onError?.('Microphone permission blocked in browser settings.');
           } else if (ev.error === 'no-speech') {
             onError?.('No speech detected. Try speaking clearly.');
           } else {
