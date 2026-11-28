@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { sanitizeRedirectPath } from '@/lib/security/redirect-guard';
 import { logAuthAuditEvent } from '@/lib/security/audit';
+import {
+  extractSessionIdFromJwt,
+  logUserLoginActivity,
+} from '@/features/settings/services/activity-logger';
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -21,6 +25,20 @@ export async function GET(request: Request) {
         eventType: 'oauth_or_email_callback_success',
         request,
       });
+
+      try {
+        const authMethod =
+          (data.user.app_metadata?.provider as string | undefined) || 'oauth';
+        await logUserLoginActivity({
+          userId: data.user.id,
+          eventType: 'sign_in',
+          authMethod,
+          sessionId: extractSessionIdFromJwt(data.session?.access_token),
+          request,
+        });
+      } catch {
+        // Non-fatal: login must never fail due to activity logging
+      }
 
       const forwardedHost = request.headers.get('x-forwarded-host');
       const isLocalEnv = process.env.NODE_ENV === 'development';

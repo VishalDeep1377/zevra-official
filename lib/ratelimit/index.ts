@@ -13,7 +13,11 @@ export type RateLimitTier =
   | 'intelligenceChat'
   | 'intelligenceCompare'
   | 'intelligenceUpload'
-  | 'intelligenceVerify';
+  | 'intelligenceVerify'
+  | 'settingsMutation'
+  | 'settingsSensitive'
+  | 'settingsExport'
+  | 'settingsDelete';
 
 export interface RateLimitResult {
   success: boolean;
@@ -26,7 +30,7 @@ export interface RateLimitResult {
 interface TierConfig {
   requests: number;
   windowMs: number;
-  windowLabel: '1 m' | '10 m' | '15 m' | '30 m';
+  windowLabel: '1 m' | '10 m' | '15 m' | '30 m' | '60 m';
   prefix: string;
 }
 
@@ -96,6 +100,30 @@ const TIER_CONFIGS: Record<RateLimitTier, TierConfig> = {
     windowMs: 10 * 60 * 1000,
     windowLabel: '10 m',
     prefix: 'rl:intel:verify',
+  },
+  settingsMutation: {
+    requests: 20,
+    windowMs: 10 * 60 * 1000,
+    windowLabel: '10 m',
+    prefix: 'rl:settings:mutation',
+  },
+  settingsSensitive: {
+    requests: 5,
+    windowMs: 15 * 60 * 1000,
+    windowLabel: '15 m',
+    prefix: 'rl:settings:sensitive',
+  },
+  settingsExport: {
+    requests: 3,
+    windowMs: 60 * 60 * 1000,
+    windowLabel: '60 m',
+    prefix: 'rl:settings:export',
+  },
+  settingsDelete: {
+    requests: 3,
+    windowMs: 30 * 60 * 1000,
+    windowLabel: '30 m',
+    prefix: 'rl:settings:delete',
   },
 };
 

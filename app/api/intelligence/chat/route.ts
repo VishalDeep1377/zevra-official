@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
+import { randomUUID } from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
+import { getPrivacySettings } from '@/features/settings/services/privacy';
 import { detectSmartIntent } from '@/features/intelligence/services/intent';
 import { RESPONSE_MODES } from '@/features/intelligence/services/modes';
 import { generateWithFreeTierRouter } from '@/features/intelligence/services/model-router';
@@ -278,14 +280,19 @@ export async function POST(request: Request) {
       };
 
       try {
-        // 1. Smart Intent Detection
-        const intentResult = await detectSmartIntent(input.prompt, request.signal);
+        // 1. Smart Intent Detection + Privacy Settings (in parallel)
+        const [intentResult, privacy] = await Promise.all([
+          detectSmartIntent(input.prompt, request.signal),
+          getPrivacySettings(supabase, user.id),
+        ]);
         if (request.signal.aborted) return;
         emit('intent', intentResult);
 
+        const effectiveMemoryEnabled = input.memoryEnabled && privacy.allow_ai_memory;
+
         // 2. Gather enabled Workspace Memory facts (non-fatal if not migrated)
         let memoryFacts: string[] = [];
-        if (input.memoryEnabled) {
+        if (effectiveMemoryEnabled) {
           try {
             const { data: memRows } = await supabase
               .from('intelligence_memories')
@@ -410,14 +417,17 @@ export async function POST(request: Request) {
           emit('message_chunk', { delta: cleanText.slice(i, i + chunkSize) });
         }
 
-        // 4. Non-fatal DB persistence (works cleanly even before 005_intelligence_hub.sql is run)
-        let threadId = input.threadId || `local-${Date.now()}`;
+        // 4. Non-fatal DB persistence (skipped when save_chat_history=false)
+        let threadId = privacy.save_chat_history
+          ? input.threadId || `local-${Date.now()}`
+          : `local-ephemeral-${randomUUID()}`;
         let savedThread: IntelligenceThread | null = null;
         let savedArtifact: IntelligenceArtifact | null = null;
         let savedMessageId = `msg-${Date.now()}`;
 
-        try {
-          if (!input.threadId || input.threadId.startsWith('local-')) {
+        if (privacy.save_chat_history) {
+          try {
+            if (!input.threadId || input.threadId.startsWith('local-')) {
             const { data: newThread } = await supabase
               .from('intelligence_threads')
               .insert({
@@ -512,8 +522,9 @@ export async function POST(request: Request) {
               intent_tag: intentResult.intent,
             });
           }
-        } catch {
-          // Non-fatal in local dev before migration 005
+          } catch {
+            // Non-fatal in local dev before migration 005
+          }
         }
 
         if (!savedArtifact && artifactSpec) {
@@ -562,7 +573,7 @@ export async function POST(request: Request) {
         const updatedQuota = await consumeQuotaTokens(user, consumedTokens);
 
         let memoryAdded: IntelligenceMemory | null = null;
-        if (input.memoryEnabled) {
+        if (effectiveMemoryEnabled) {
           const autoFact = await maybeExtractAutoMemory(input.prompt, request.signal);
           if (autoFact) {
             try {
@@ -584,14 +595,14 @@ export async function POST(request: Request) {
           }
         }
 
-        if (!savedThread) {
+        if (privacy.save_chat_history && !savedThread) {
           const nowIso = new Date().toISOString();
           savedThread = {
             id: threadId,
             title: input.prompt.slice(0, 80),
             response_mode: input.responseMode,
             default_model: input.modelId,
-            memory_enabled: input.memoryEnabled,
+            memory_enabled: effectiveMemoryEnabled,
             web_search_enabled: input.webSearchEnabled,
             last_intent: intentResult.intent,
             is_pinned: false,

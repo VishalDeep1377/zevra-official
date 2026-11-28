@@ -1,65 +1,62 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { SettingsHub } from '@/features/settings/components/SettingsHub';
+import type { SettingsInitialProfile } from '@/features/settings/components/ProfileSecurityTab';
+import type { SettingsTab } from '@/features/settings/types';
+import { getDashboardContext } from '@/lib/dashboard/context';
 import { createClient } from '@/lib/supabase/server';
 
-export default async function SettingsPage() {
+export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'Account & Settings | ZEVRA',
+  description: 'Manage your ZEVRA security, connected OAuth apps, and privacy controls.',
+};
+
+interface SettingsPageProps {
+  searchParams: Promise<{ tab?: string }>;
+}
+
+export default async function SettingsPage({ searchParams }: SettingsPageProps) {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: profile } = user
-    ? await supabase
-        .from('profiles')
-        .select('full_name, username, email, role, plan_tier, created_at')
-        .eq('id', user.id)
-        .maybeSingle()
-    : { data: null };
+  if (!user) {
+    redirect('/login?next=/dashboard/settings');
+  }
 
-  return (
-    <>
-      <section className="zd-hero-banner">
-        <div>
-          <p className="zd-eyebrow">MY ZEVRA · Account</p>
-          <h1 className="zd-page-title">Profile &amp; Security</h1>
-          <p className="zd-page-sub">
-            Manage your ZEVRA identity, role permissions, and active authentication session.
-          </p>
-        </div>
-      </section>
+  const [{ profile }, { data: extraRow }, resolvedParams] = await Promise.all([
+    getDashboardContext(),
+    supabase
+      .from('profiles')
+      .select(
+        'member_number, department, graduation_year, availability_status, profile_visibility, social_links'
+      )
+      .eq('id', user.id)
+      .maybeSingle(),
+    searchParams,
+  ]);
 
-      <div className="zd-grid-3">
-        <article className="zd-card">
-          <span className="zd-card__num">IDENTITY</span>
-          <h2 className="zd-card__title">{profile?.full_name || 'Member'}</h2>
-          <p className="zd-card__desc">
-            Username: <strong>@{profile?.username || 'member'}</strong>
-            <br />
-            Email: {profile?.email || user?.email}
-          </p>
-        </article>
+  const rawTab = resolvedParams?.tab;
+  const initialTab: SettingsTab =
+    rawTab === 'integrations' || rawTab === 'privacy' ? rawTab : 'profile';
 
-        <article className="zd-card">
-          <span className="zd-card__num">ACCESS TIER</span>
-          <h2 className="zd-card__title">
-            {(profile?.plan_tier || 'free').toUpperCase()} · {(profile?.role || 'member').toUpperCase()}
-          </h2>
-          <p className="zd-card__desc">
-            Role and plan tier are protected at the database layer via RLS and immutable triggers.
-          </p>
-        </article>
+  const initialProfile: SettingsInitialProfile = {
+    full_name: profile.full_name,
+    username: profile.username,
+    email: profile.email || user.email || '',
+    avatar_url: profile.avatar_url,
+    role: profile.role,
+    plan_tier: profile.plan_tier,
+    member_number: extraRow?.member_number ?? null,
+    department: extraRow?.department ?? null,
+    graduation_year: extraRow?.graduation_year ?? null,
+    availability_status: extraRow?.availability_status ?? 'open_hackathon',
+    profile_visibility: extraRow?.profile_visibility ?? 'public',
+    social_links: (extraRow?.social_links as Record<string, string | undefined>) ?? {},
+  };
 
-        <article className="zd-card">
-          <span className="zd-card__num">SESSION</span>
-          <h2 className="zd-card__title">Active PKCE Session</h2>
-          <p className="zd-card__desc">
-            Signed in via Supabase Auth. Sign out below to revoke cookies on this browser.
-          </p>
-          <form action="/auth/signout" method="POST" style={{ marginTop: 8 }}>
-            <button type="submit" className="zd-pill zd-pill--gold" style={{ cursor: 'pointer' }}>
-              Sign Out
-            </button>
-          </form>
-        </article>
-      </div>
-    </>
-  );
+  return <SettingsHub initialProfile={initialProfile} initialTab={initialTab} />;
 }

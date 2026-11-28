@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
+import { getPrivacySettings } from '@/features/settings/services/privacy';
 import {
   ensureUserProfile,
   normalizeWorkspaceUuid,
@@ -36,6 +37,11 @@ export async function POST(request: Request) {
       { error: 'Select at least one PDF in Context Controls first.' },
       { status: 400 }
     );
+  }
+
+  const privacy = await getPrivacySettings(supabase, user.id);
+  if (!privacy.allow_ai_memory) {
+    return NextResponse.json({ skipped: true, memories: [] }, { status: 200 });
   }
 
   const { data: chunks } = await supabase

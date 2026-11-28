@@ -1,18 +1,13 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Bell,
-  ChevronDown,
   ChevronRight,
-  FolderLock,
-  IdCard,
-  LogOut,
   Menu,
   Search,
-  User as UserIcon,
 } from 'lucide-react';
+import AccountMenu from '@/features/settings/AccountMenu';
 import { PILLARS } from '@/lib/pillars/registry';
 import type { DashboardProfile, DashboardWorkspace } from './types';
 
@@ -45,8 +40,6 @@ export default function TopBar({
     const match = PILLARS.find((p) => pathname.startsWith(p.route));
     return match ? `${match.number} ${match.name}` : 'Workspace';
   })();
-
-  const initial = (profile.full_name || profile.email || 'Z').slice(0, 1).toUpperCase();
 
   return (
     <header className="zd-topbar zd-glass">
@@ -96,62 +89,12 @@ export default function TopBar({
           <span className="zd-notif-dot" aria-hidden="true" />
         </button>
 
-        <div className="zd-user-menu">
-          <button
-            type="button"
-            className="zd-user-btn"
-            aria-expanded={menuOpen}
-            onClick={onToggleMenu}
-          >
-            {profile.avatar_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={profile.avatar_url} alt="" className="zd-avatar" />
-            ) : (
-              <span className="zd-avatar zd-avatar--fallback">{initial}</span>
-            )}
-            <span className="zd-user-btn__name">{profile.full_name || profile.username}</span>
-            <ChevronDown size={13} className="zd-user-btn__chevron" aria-hidden="true" />
-          </button>
-
-          {menuOpen && (
-            <div className="zd-dropdown zd-glass" role="menu">
-              <div className="zd-dropdown__meta">
-                <strong>{profile.full_name || profile.username}</strong>
-                <span>{profile.email}</span>
-              </div>
-              <Link
-                href="/dashboard/profile"
-                className={`zd-dropdown__item${pathname.startsWith('/dashboard/profile') ? ' is-active' : ''}`}
-                onClick={onCloseMenu}
-              >
-                <IdCard size={15} />
-                <span>Builder Profile</span>
-              </Link>
-              <Link
-                href="/dashboard/settings"
-                className={`zd-dropdown__item${pathname.startsWith('/dashboard/settings') ? ' is-active' : ''}`}
-                onClick={onCloseMenu}
-              >
-                <UserIcon size={15} />
-                <span>Profile &amp; Settings</span>
-              </Link>
-              <Link
-                href="/dashboard/vault"
-                className={`zd-dropdown__item${pathname.startsWith('/dashboard/vault') ? ' is-active' : ''}`}
-                onClick={onCloseMenu}
-              >
-                <FolderLock size={15} />
-                <span>Knowledge Vault</span>
-              </Link>
-              <form action="/auth/signout" method="POST">
-                <button type="submit" className="zd-dropdown__item zd-dropdown__item--danger">
-                  <LogOut size={15} />
-                  <span>Sign Out</span>
-                </button>
-              </form>
-            </div>
-          )}
-        </div>
+        <AccountMenu
+          profile={profile}
+          menuOpen={menuOpen}
+          onToggleMenu={onToggleMenu}
+          onCloseMenu={onCloseMenu}
+        />
       </div>
     </header>
   );

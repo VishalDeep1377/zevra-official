@@ -1,0 +1,354 @@
+/* ==========================================================================
+   ZEVRA Account Menu (.zd-menu-*)
+   Dark translucent glass popover for the TopBar account dropdown
+   ========================================================================== */
+
+.zd-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.zd-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 11px 4px 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 214, 155, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  color: #f5f5f7;
+  font: inherit;
+  font-size: 0.79rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.zd-menu-trigger:hover {
+  transform: translateY(-1px);
+  border-color: rgba(243, 214, 155, 0.52);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.zd-menu-trigger:active {
+  transform: scale(0.97);
+}
+
+.zd-menu-trigger:focus-visible {
+  outline: 2px solid rgba(243, 214, 155, 0.82);
+  outline-offset: 2px;
+}
+
+.zd-menu-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(243, 214, 155, 0.72);
+  box-shadow: 0 0 12px rgba(217, 173, 91, 0.22);
+}
+
+.zd-menu-avatar--fallback {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #f3d69b 0%, #34d399 100%);
+  color: #07100c;
+  font-weight: 800;
+  font-size: 0.76rem;
+  line-height: 1;
+}
+
+.zd-menu-trigger-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 150px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.zd-menu-trigger-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #f5f5f7;
+}
+
+.zd-menu-trigger-tier {
+  color: rgba(203, 213, 225, 0.64);
+  font-weight: 500;
+  font-size: 0.75rem;
+}
+
+.zd-menu-chevron {
+  color: rgba(203, 213, 225, 0.72);
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.zd-menu-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* Popover */
+.zd-menu-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: 280px;
+  max-width: calc(100vw - 24px);
+  overflow: visible;
+  padding: 4px;
+  border-radius: 14px;
+  z-index: 95;
+  background: linear-gradient(
+    160deg,
+    rgba(16, 21, 34, 0.95) 0%,
+    rgba(8, 11, 20, 0.98) 100%
+  );
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(215, 173, 98, 0.12),
+    0 24px 56px rgba(0, 0, 0, 0.72);
+  transform-origin: top right;
+  animation: zdMenuIn 140ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.zd-menu-popover::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes zdMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.zd-menu-header {
+  padding: 8px 10px 6px;
+  user-select: text;
+}
+
+.zd-menu-email {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: rgba(203, 213, 225, 0.68);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zd-menu-skeleton {
+  height: 14px;
+  width: 72%;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.06) 25%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(255, 255, 255, 0.06) 75%
+  );
+  background-size: 200% 100%;
+  animation: zdMenuShimmer 1.4s infinite linear;
+}
+
+@keyframes zdMenuShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.zd-menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.zd-menu-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 0;
+}
+
+.zd-menu-item {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: rgba(245, 245, 247, 0.92);
+  font: inherit;
+  font-size: 0.83rem;
+  font-weight: 500;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.zd-menu-item-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.zd-menu-item-main span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zd-menu-item:hover,
+.zd-menu-item.is-active {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.zd-menu-item:focus-visible {
+  outline: 2px solid rgba(243, 214, 155, 0.8);
+  outline-offset: -2px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.zd-menu-item--danger {
+  color: rgba(252, 165, 165, 0.92);
+}
+
+.zd-menu-item--danger:hover,
+.zd-menu-item--danger:focus-visible {
+  background: rgba(239, 68, 68, 0.15);
+  color: #fecaca;
+}
+
+.zd-menu-hint {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: rgba(203, 213, 225, 0.52);
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.zd-menu-subchevron {
+  color: rgba(203, 213, 225, 0.62);
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+
+/* Submenu container */
+.zd-menu-subwrap {
+  position: relative;
+}
+
+.zd-menu-submenu {
+  position: absolute;
+  top: -4px;
+  right: calc(100% + 6px);
+  width: 224px;
+  padding: 4px;
+  border-radius: 14px;
+  z-index: 96;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: linear-gradient(
+    160deg,
+    rgba(16, 21, 34, 0.96) 0%,
+    rgba(8, 11, 20, 0.98) 100%
+  );
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(215, 173, 98, 0.12),
+    0 20px 48px rgba(0, 0, 0, 0.72);
+  animation: zdMenuIn 120ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.zd-menu-submenu::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -10px;
+  width: 10px;
+}
+
+/* Mobile (640px and below) */
+@media (max-width: 640px) {
+  .zd-menu-trigger {
+    padding: 3px;
+  }
+
+  .zd-menu-trigger-meta,
+  .zd-menu-chevron {
+    display: none;
+  }
+
+  .zd-menu-popover {
+    width: 280px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .zd-menu-item {
+    min-height: 44px;
+  }
+
+  .zd-menu-hint {
+    display: none;
+  }
+
+  .zd-menu-submenu {
+    position: static;
+    width: 100%;
+    margin-top: 2px;
+    padding: 2px 0 2px 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .zd-menu-subchevron.is-open {
+    transform: rotate(90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zd-menu-trigger,
+  .zd-menu-chevron,
+  .zd-menu-popover,
+  .zd-menu-submenu,
+  .zd-menu-item,
+  .zd-menu-subchevron,
+  .zd-menu-skeleton {
+    animation: none;
+    transition: none;
+  }
+}
