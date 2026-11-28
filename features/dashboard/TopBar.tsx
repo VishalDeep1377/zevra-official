@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import {
   Bell,
   ChevronDown,
-  Command,
+  ChevronRight,
   FolderLock,
   IdCard,
   LogOut,
@@ -62,7 +62,7 @@ export default function TopBar({
 
         <div className="zd-breadcrumb">
           <span className="zd-breadcrumb__root">MY ZEVRA</span>
-          <span className="zd-breadcrumb__sep" aria-hidden="true">/</span>
+          <ChevronRight size={13} className="zd-breadcrumb__sep" aria-hidden="true" />
           <strong>{breadcrumbLabel}</strong>
         </div>
       </div>
@@ -72,26 +72,24 @@ export default function TopBar({
           type="button"
           className="zd-cmd-trigger"
           onClick={onOpenCommand}
-          aria-label="Ask ZEVRA or search pillars"
+          aria-label="Search the web or ZEVRA"
         >
           <Search size={14} aria-hidden="true" />
-          <span className="zd-cmd-trigger__text">Ask ZEVRA or Search</span>
-          <kbd className="zd-kbd">
-            <Command size={10} style={{ display: 'inline', verticalAlign: 'middle' }} />K
-          </kbd>
+          <span className="zd-cmd-trigger__text">Search web or ZEVRA...</span>
         </button>
       </div>
 
       <div className="zd-topbar__right">
-        <span className="zd-workspace-pill" title={`Workspace: ${workspace.name}`}>
+        <span className="zd-workspace-pill" title={`Active workspace: ${workspace.name}`}>
+          <span className="zd-workspace-pill__dot" aria-hidden="true" />
           <span>{workspace.name}</span>
-          <ChevronDown size={13} aria-hidden="true" />
         </span>
 
         <button
           type="button"
           className="zd-icon-btn zd-notif-btn"
-          aria-label="Notifications"
+          aria-label="Open command search & updates"
+          title="Quick Search & Updates (⌘K)"
           onClick={onOpenCommand}
         >
           <Bell size={15} />
@@ -112,6 +110,7 @@ export default function TopBar({
               <span className="zd-avatar zd-avatar--fallback">{initial}</span>
             )}
             <span className="zd-user-btn__name">{profile.full_name || profile.username}</span>
+            <ChevronDown size={13} className="zd-user-btn__chevron" aria-hidden="true" />
           </button>
 
           {menuOpen && (
@@ -122,7 +121,7 @@ export default function TopBar({
               </div>
               <Link
                 href="/dashboard/profile"
-                className="zd-dropdown__item"
+                className={`zd-dropdown__item${pathname.startsWith('/dashboard/profile') ? ' is-active' : ''}`}
                 onClick={onCloseMenu}
               >
                 <IdCard size={15} />
@@ -130,7 +129,7 @@ export default function TopBar({
               </Link>
               <Link
                 href="/dashboard/settings"
-                className="zd-dropdown__item"
+                className={`zd-dropdown__item${pathname.startsWith('/dashboard/settings') ? ' is-active' : ''}`}
                 onClick={onCloseMenu}
               >
                 <UserIcon size={15} />
@@ -138,7 +137,7 @@ export default function TopBar({
               </Link>
               <Link
                 href="/dashboard/vault"
-                className="zd-dropdown__item"
+                className={`zd-dropdown__item${pathname.startsWith('/dashboard/vault') ? ' is-active' : ''}`}
                 onClick={onCloseMenu}
               >
                 <FolderLock size={15} />

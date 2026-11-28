@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, X } from 'lucide-react';
+import { ExternalLink, Globe, Search, Sparkles, X } from 'lucide-react';
 import { PILLARS } from '@/lib/pillars/registry';
 
 interface CommandPaletteProps {
@@ -17,6 +17,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const items = useMemo(() => {
     const all = [
       { label: 'MY ZEVRA Hub', sub: 'Active Journey & Intelligence Core', href: '/dashboard' },
+      { label: 'Builder Profile', sub: 'Member ID Card & 8-Pillar Proof of Work', href: '/dashboard/profile' },
       ...PILLARS.map((p) => ({
         label: `${p.number} · ${p.name}`,
         sub: p.subtitle,
@@ -35,12 +36,25 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
 
   if (!open) return null;
 
+  const trimmed = query.trim();
+
+  const openWebSearch = (engine: 'google' | 'perplexity') => {
+    if (!trimmed) return;
+    const url =
+      engine === 'google'
+        ? `https://www.google.com/search?q=${encodeURIComponent(trimmed)}`
+        : `https://www.perplexity.ai/search?q=${encodeURIComponent(trimmed)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+    onClose();
+    setQuery('');
+  };
+
   return (
     <div
       className="zd-cmd-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Global Pillar Switcher"
+      aria-label="Web and ZEVRA Search"
       onClick={onClose}
     >
       <div className="zd-cmd-modal zd-glass" onClick={(e) => e.stopPropagation()}>
@@ -50,20 +64,72 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
             type="text"
             autoFocus
             className="zd-cmd-input"
-            placeholder="Ask ZEVRA or jump to any pillar..."
+            placeholder="Search anything on the web or jump to a pillar..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && trimmed) {
+                e.preventDefault();
+                openWebSearch('google');
+              }
+            }}
           />
           <button
             type="button"
             className="zd-icon-btn"
-            aria-label="Close switcher"
+            aria-label="Close search"
             onClick={onClose}
           >
             <X size={15} />
           </button>
         </div>
         <div className="zd-cmd-list">
+          {trimmed && (
+            <>
+              <button
+                type="button"
+                className="zd-cmd-item"
+                onClick={() => openWebSearch('google')}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <Globe size={15} color="#f3d69b" />
+                  <span>Search Web for &ldquo;{trimmed}&rdquo;</span>
+                </span>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    fontSize: '0.75rem',
+                    color: '#f3d69b',
+                  }}
+                >
+                  Google · Enter <ExternalLink size={12} />
+                </span>
+              </button>
+              <button
+                type="button"
+                className="zd-cmd-item"
+                onClick={() => openWebSearch('perplexity')}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <Sparkles size={15} color="#93c5fd" />
+                  <span>AI Web Research for &ldquo;{trimmed}&rdquo;</span>
+                </span>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    fontSize: '0.75rem',
+                    color: '#93c5fd',
+                  }}
+                >
+                  Perplexity <ExternalLink size={12} />
+                </span>
+              </button>
+            </>
+          )}
           {items.map((item) => (
             <button
               key={item.href}
@@ -79,11 +145,6 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
               <span style={{ fontSize: '0.76rem', color: '#8a95ad' }}>{item.sub}</span>
             </button>
           ))}
-          {items.length === 0 && (
-            <p style={{ padding: '16px', fontSize: '0.85rem', color: '#8a95ad' }}>
-              No matching pillars found.
-            </p>
-          )}
         </div>
       </div>
     </div>
