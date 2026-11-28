@@ -59,7 +59,7 @@ export default function TopBar({
         </button>
 
         <div className="zd-breadcrumb">
-          <span>MY ZEVRA</span>
+          <span className="zd-breadcrumb__root">MY ZEVRA</span>
           <span className="zd-breadcrumb__sep" aria-hidden="true">/</span>
           <strong>{breadcrumbLabel}</strong>
         </div>

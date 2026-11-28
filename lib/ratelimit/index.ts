@@ -9,7 +9,11 @@ export type RateLimitTier =
   | 'authReset'
   | 'apiJoin'
   | 'dashboardApi'
-  | 'discoveryAgents';
+  | 'discoveryAgents'
+  | 'intelligenceChat'
+  | 'intelligenceCompare'
+  | 'intelligenceUpload'
+  | 'intelligenceVerify';
 
 export interface RateLimitResult {
   success: boolean;
@@ -68,6 +72,30 @@ const TIER_CONFIGS: Record<RateLimitTier, TierConfig> = {
     windowMs: 10 * 60 * 1000,
     windowLabel: '10 m',
     prefix: 'rl:discovery:agents',
+  },
+  intelligenceChat: {
+    requests: 25,
+    windowMs: 10 * 60 * 1000,
+    windowLabel: '10 m',
+    prefix: 'rl:intel:chat',
+  },
+  intelligenceCompare: {
+    requests: 10,
+    windowMs: 10 * 60 * 1000,
+    windowLabel: '10 m',
+    prefix: 'rl:intel:compare',
+  },
+  intelligenceUpload: {
+    requests: 10,
+    windowMs: 10 * 60 * 1000,
+    windowLabel: '10 m',
+    prefix: 'rl:intel:upload',
+  },
+  intelligenceVerify: {
+    requests: 12,
+    windowMs: 10 * 60 * 1000,
+    windowLabel: '10 m',
+    prefix: 'rl:intel:verify',
   },
 };
 

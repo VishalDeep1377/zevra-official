@@ -14,6 +14,10 @@ import {
   Square,
   Terminal,
 } from 'lucide-react';
+import {
+  formatTimeUntilReset,
+  type UserTokenQuota,
+} from '@/lib/quota/types';
 import type { AgentEvent, BudgetPolicy, FinalDiscoveryReport } from '../agents/types';
 import type { DiscoveryAgentRunSummary, DiscoveryCatalogItem } from '../types';
 import MissionControlStrip, {
@@ -62,6 +66,7 @@ interface DiscoveryWorkspaceProps {
   catalogSource: 'supabase' | 'fallback_seed';
   initialBookmarks: string[];
   initialRuns: DiscoveryAgentRunSummary[];
+  initialQuota: UserTokenQuota;
 }
 
 export default function DiscoveryWorkspace({
@@ -70,7 +75,9 @@ export default function DiscoveryWorkspace({
   catalogSource,
   initialBookmarks,
   initialRuns,
+  initialQuota,
 }: DiscoveryWorkspaceProps) {
+  const [quota, setQuota] = useState<UserTokenQuota>(initialQuota);
   const [activeTab, setActiveTab] = useState<'matchmaker' | 'directory'>('matchmaker');
   const [query, setQuery] = useState('');
   const [budgetPolicy, setBudgetPolicy] = useState<BudgetPolicy>('strict_free');
@@ -256,7 +263,25 @@ export default function DiscoveryWorkspace({
     setIsRunning(false);
   }
 
+  async function refreshQuota() {
+    try {
+      const res = await fetch('/api/intelligence/quota');
+      if (res.ok) {
+        const data = (await res.json()) as { quota?: UserTokenQuota };
+        if (data.quota) setQuota(data.quota);
+      }
+    } catch {
+      // Non-fatal
+    }
+  }
+
   async function runSearch(promptText?: string) {
+    if (quota.isExhausted) {
+      setErrorMsg(
+        `Daily token limit (${quota.tokenLimit.toLocaleString()}) reached. Resets in ${formatTimeUntilReset(quota.resetsAt)}.`
+      );
+      return;
+    }
     const targetQuery = (promptText ?? query).trim();
     if (targetQuery.length < 3) {
       setErrorMsg('Please describe your task in at least 3 characters.');
@@ -296,7 +321,11 @@ export default function DiscoveryWorkspace({
       });
 
       if (!response.ok) {
-        const errBody = await response.json().catch(() => null);
+        const errBody = (await response.json().catch(() => null)) as {
+          error?: string;
+          quota?: UserTokenQuota;
+        } | null;
+        if (errBody?.quota) setQuota(errBody.quota);
         setErrorMsg(errBody?.error || `Request failed (${response.status}).`);
         setIsRunning(false);
         return;
@@ -339,6 +368,7 @@ export default function DiscoveryWorkspace({
       if (abortControllerRef.current === controller) {
         setIsRunning(false);
       }
+      void refreshQuota();
     }
   }
 
@@ -366,6 +396,25 @@ export default function DiscoveryWorkspace({
         </div>
 
         <div className="zd-disc-header-right">
+          <span
+            className="zd-disc-live-pill"
+            style={
+              quota.isExhausted
+                ? {
+                    background: 'rgba(239,68,68,0.14)',
+                    borderColor: 'rgba(248,113,113,0.42)',
+                    color: '#fecaca',
+                  }
+                : undefined
+            }
+            title={`Resets in ${formatTimeUntilReset(quota.resetsAt)}`}
+          >
+            <span>
+              {quota.tokensUsed.toLocaleString()} / {quota.tokenLimit.toLocaleString()} tok
+              {quota.isExhausted ? ` · Reset ${formatTimeUntilReset(quota.resetsAt)}` : ''}
+            </span>
+          </span>
+
           {initialRuns.length > 0 && (
             <button
               type="button"
@@ -489,13 +538,15 @@ export default function DiscoveryWorkspace({
                 <button
                   type="submit"
                   className={`zd-disc-run-btn ${isRunning ? 'is-running' : ''}`}
-                  disabled={isRunning}
+                  disabled={isRunning || quota.isExhausted}
                 >
                   {isRunning ? (
                     <>
                       <Loader2 size={14} className="animate-spin" />
                       <span>Running Agents...</span>
                     </>
+                  ) : quota.isExhausted ? (
+                    <span>Locked ({formatTimeUntilReset(quota.resetsAt)})</span>
                   ) : (
                     <>
                       <Sparkles size={14} />

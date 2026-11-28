@@ -1166,3 +1166,82 @@
     animation: none;
   }
 }
+
+@media (max-width: 768px) {
+  .zd-disc-shell {
+    padding: 12px 14px 36px;
+    gap: 12px;
+  }
+
+  .zd-disc-header {
+    gap: 10px;
+  }
+
+  .zd-disc-brand {
+    gap: 8px;
+  }
+
+  .zd-disc-orb {
+    width: 34px;
+    height: 34px;
+  }
+
+  .zd-disc-title {
+    font-size: 1.12rem;
+  }
+
+  .zd-disc-header-right {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .zd-disc-segmented {
+    width: 100%;
+  }
+
+  .zd-disc-seg-btn {
+    padding: 7px 6px;
+    font-size: 0.72rem;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .zd-disc-headline-wrap {
+    margin: 2px 0 10px;
+  }
+
+  .zd-disc-textarea {
+    padding: 14px 16px 10px;
+    font-size: 0.92rem;
+  }
+
+  .zd-disc-toolbar {
+    padding: 10px 12px 12px;
+    gap: 10px;
+  }
+
+  .zd-disc-chip-row {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .zd-disc-chip {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 0.74rem;
+  }
+
+  .zd-disc-cta-group {
+    width: 100%;
+  }
+
+  .zd-disc-run-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 10px 16px;
+  }
+
+  .zd-disc-pipeline {
+    padding: 12px 14px 14px;
+  }
+}

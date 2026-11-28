@@ -825,12 +825,25 @@
   position: absolute;
   right: 0;
   top: calc(100% + 10px);
-  width: 224px;
+  width: 236px;
+  max-width: calc(100vw - 24px);
   padding: 8px;
   border-radius: 16px;
-  z-index: 40;
+  z-index: 90;
   display: grid;
   gap: 4px;
+  background: linear-gradient(
+    155deg,
+    rgba(20, 26, 46, 0.95) 0%,
+    rgba(9, 13, 24, 0.98) 100%
+  );
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(243, 214, 155, 0.14),
+    0 24px 54px rgba(0, 0, 0, 0.72);
 }
 
 .zd-dropdown__meta {
@@ -871,7 +884,8 @@
 }
 
 .zd-dropdown__item:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(243, 214, 155, 0.12);
+  color: #ffffff;
 }
 
 .zd-dropdown__item--danger {
@@ -1914,12 +1928,69 @@
     grid-template-columns: 1fr;
   }
   .zd-user-btn__name,
-  .zd-cmd-trigger__text {
+  .zd-cmd-trigger__text,
+  .zd-kbd,
+  .zd-breadcrumb__root,
+  .zd-breadcrumb__sep {
     display: none;
   }
-  .zd-cmd-trigger {
-    width: auto;
-    padding: 7px 10px;
+  .zd-topbar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding: 8px 12px;
+    gap: 8px;
+    border-radius: 999px;
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.36),
+      inset 0 -1px 0 rgba(243, 214, 155, 0.14),
+      0 14px 36px rgba(0, 0, 0, 0.5);
+  }
+  .zd-topbar__left {
+    min-width: 0;
+    gap: 10px;
+  }
+  .zd-breadcrumb {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .zd-breadcrumb strong {
+    font-size: 0.88rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .zd-topbar__center {
+    display: contents;
+  }
+  .zd-topbar__right {
+    gap: 7px;
+  }
+  .zd-cmd-trigger,
+  .zd-icon-btn,
+  .zd-user-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    padding: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.11),
+      rgba(13, 18, 32, 0.58)
+    );
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+  .zd-user-btn {
+    padding: 2px;
+    border-color: rgba(243, 214, 155, 0.36);
+  }
+  .zd-avatar {
+    width: 30px;
+    height: 30px;
   }
 }
 

@@ -1,0 +1,1318 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  Code2,
+  FileText,
+  Globe,
+  History,
+  Image as ImageIcon,
+  Layers,
+  ListTodo,
+  Loader2,
+  PanelRightClose,
+  PanelRightOpen,
+  Paperclip,
+  Plus,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Square,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import {
+  formatTimeUntilReset,
+  type UserTokenQuota,
+} from '@/lib/quota/types';
+import type {
+  IntentCategory,
+  IntelligenceArtifact,
+  IntelligenceDocument,
+  IntelligenceMemory,
+  IntelligenceMessage,
+  IntelligencePromptHistoryItem,
+  IntelligenceTaskPlan,
+  IntelligenceThread,
+  ModelOptionId,
+  ResponseMode,
+  VerificationReport,
+} from '../types';
+import { MODEL_CATALOG } from '../services/model-router';
+import { RESPONSE_MODES } from '../services/modes';
+import ArtifactPreviewCard, { downloadMarkdownFile } from './ArtifactPreviewCard';
+import CompareModelsPane from './CompareModelsPane';
+import ContextInspector from './ContextInspector';
+import HistoryPromptsDrawer from './HistoryPromptsDrawer';
+import MarkdownRenderer from './MarkdownRenderer';
+import TaskPlannerPane from './TaskPlannerPane';
+import VoiceMicButton, { speakReplyText, stopSpeakingText } from './VoiceMicButton';
+import '../intelligence.css';
+
+interface IntelligenceWorkspaceProps {
+  workspaceId: string;
+  initialQuota: UserTokenQuota;
+  initialThreads: IntelligenceThread[];
+  initialDocuments: IntelligenceDocument[];
+  initialMemories: IntelligenceMemory[];
+  initialPrompts: IntelligencePromptHistoryItem[];
+  initialArtifacts: IntelligenceArtifact[];
+  initialTaskPlans: IntelligenceTaskPlan[];
+}
+
+const STARTER_INTENTS = [
+  {
+    title: 'Analyze PDF & Build Deck',
+    prompt: 'Analyze my attached PDF and create an 8-slide executive presentation outline.',
+    icon: 'pdf' as const,
+  },
+  {
+    title: 'Debug & Architect Code',
+    prompt: 'Design a scalable Redis rate-limiting architecture in TypeScript for 10,000 users.',
+    icon: 'code' as const,
+  },
+  {
+    title: 'Web Research Report',
+    prompt: 'Research the best open-weight local coding models and summarize trade-offs.',
+    icon: 'web' as const,
+  },
+  {
+    title: 'Plan a Full Project',
+    prompt: 'Break down building a SaaS MVP with Next.js and Supabase into clear engineering milestones.',
+    icon: 'plan' as const,
+  },
+];
+
+export default function IntelligenceWorkspace({
+  workspaceId,
+  initialQuota,
+  initialThreads,
+  initialDocuments,
+  initialMemories,
+  initialPrompts,
+  initialArtifacts,
+  initialTaskPlans,
+}: IntelligenceWorkspaceProps) {
+  const [quota, setQuota] = useState<UserTokenQuota>(initialQuota);
+  const [activeView, setActiveView] = useState<'chat' | 'compare' | 'tasks'>('chat');
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const [threads, setThreads] = useState<IntelligenceThread[]>(initialThreads);
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<IntelligenceMessage[]>([]);
+
+  const [modelId, setModelId] = useState<ModelOptionId>('gemini-flash');
+  const [responseMode, setResponseMode] = useState<ResponseMode>('developer');
+  const [memoryEnabled, setMemoryEnabled] = useState(true);
+  const [webSearchEnabled, setWebSearchEnabled] = useState(false);
+  const [generateArtifact, setGenerateArtifact] = useState<'none' | 'document' | 'presentation'>('none');
+
+  const [documents, setDocuments] = useState<IntelligenceDocument[]>(initialDocuments);
+  const [selectedDocIds, setSelectedDocIds] = useState<Set<string>>(new Set());
+  const [memories, setMemories] = useState<IntelligenceMemory[]>(initialMemories);
+  const [prompts, setPrompts] = useState<IntelligencePromptHistoryItem[]>(initialPrompts);
+  const [artifacts, setArtifacts] = useState<IntelligenceArtifact[]>(initialArtifacts);
+  const [taskPlans, setTaskPlans] = useState<IntelligenceTaskPlan[]>(initialTaskPlans);
+
+  const [promptInput, setPromptInput] = useState('');
+  const [streamingText, setStreamingText] = useState('');
+  const [streamingIntent, setStreamingIntent] = useState<IntentCategory | null>(null);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [verifyingMsgId, setVerifyingMsgId] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+
+  const [imageAttachment, setImageAttachment] = useState<{
+    name: string;
+    mimeType: 'image/png' | 'image/jpeg' | 'image/webp';
+    base64Data: string;
+  } | null>(null);
+  const [pendingPdfs, setPendingPdfs] = useState<
+    Array<{ id: string; name: string; sizeBytes: number; pageCount: number }>
+  >([]);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [learningFromPdf, setLearningFromPdf] = useState(false);
+  const [vaultSaved, setVaultSaved] = useState(false);
+
+  const abortRef = useRef<AbortController | null>(null);
+  const streamEndRef = useRef<HTMLDivElement | null>(null);
+  const pdfInputRef = useRef<HTMLInputElement | null>(null);
+  const imgInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      stopSpeakingText();
+    };
+  }, []);
+
+  useEffect(() => {
+    streamEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages.length, streamingText]);
+
+  const tokenEstimate = useMemo(() => {
+    const msgChars = messages.reduce((acc, m) => acc + m.content.length, 0);
+    const memChars = memoryEnabled
+      ? memories.filter((m) => m.is_enabled).reduce((acc, m) => acc + m.fact_text.length, 0)
+      : 0;
+    const docChars = selectedDocIds.size * 4200;
+    const webChars = webSearchEnabled ? 1800 : 0;
+    return Math.round((msgChars + memChars + docChars + webChars + promptInput.length) / 4);
+  }, [messages, memories, memoryEnabled, selectedDocIds.size, webSearchEnabled, promptInput.length]);
+
+  const activePlan = useMemo(
+    () => taskPlans.find((p) => p.status === 'active') ?? taskPlans[0] ?? null,
+    [taskPlans]
+  );
+
+  async function loadThread(thread: IntelligenceThread) {
+    setActiveThreadId(thread.id);
+    setResponseMode(thread.response_mode);
+    setModelId(thread.default_model);
+    setMemoryEnabled(thread.memory_enabled);
+    setWebSearchEnabled(thread.web_search_enabled);
+    setActiveView('chat');
+    setErrorMsg('');
+
+    try {
+      const res = await fetch(`/api/intelligence/threads?threadId=${encodeURIComponent(thread.id)}`);
+      if (res.ok) {
+        const data = (await res.json()) as { messages?: IntelligenceMessage[] };
+        setMessages(data.messages ?? []);
+      }
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  function handleNewThread() {
+    abortRef.current?.abort();
+    setActiveThreadId(null);
+    setMessages([]);
+    setStreamingText('');
+    setStreamingIntent(null);
+    setErrorMsg('');
+    setActiveView('chat');
+  }
+
+  async function handleDeleteThread(id: string) {
+    setThreads((prev) => prev.filter((t) => t.id !== id));
+    if (activeThreadId === id) handleNewThread();
+    try {
+      await fetch(`/api/intelligence/threads?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  async function handleAddMemory(factText: string) {
+    try {
+      const res = await fetch('/api/intelligence/memories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ factText, workspaceId }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { memory?: IntelligenceMemory };
+        if (data.memory) {
+          setMemories((prev) => [data.memory!, ...prev]);
+          return;
+        }
+      }
+    } catch {
+      // Fallback local
+    }
+    setMemories((prev) => [
+      {
+        id: `local-mem-${Date.now()}`,
+        fact_text: factText,
+        category: 'general',
+        is_enabled: true,
+        created_at: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+  }
+
+  async function handleToggleMemoryFact(mem: IntelligenceMemory) {
+    const next = !mem.is_enabled;
+    setMemories((prev) => prev.map((m) => (m.id === mem.id ? { ...m, is_enabled: next } : m)));
+    if (!mem.id.startsWith('local-')) {
+      try {
+        await fetch('/api/intelligence/memories', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: mem.id, isEnabled: next }),
+        });
+      } catch {
+        // Non-fatal
+      }
+    }
+  }
+
+  async function handleDeleteMemory(id: string) {
+    setMemories((prev) => prev.filter((m) => m.id !== id));
+    if (!id.startsWith('local-')) {
+      try {
+        await fetch(`/api/intelligence/memories?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      } catch {
+        // Non-fatal
+      }
+    }
+  }
+
+  async function handleTogglePinPrompt(p: IntelligencePromptHistoryItem) {
+    const next = !p.is_pinned;
+    setPrompts((prev) => prev.map((x) => (x.id === p.id ? { ...x, is_pinned: next } : x)));
+    try {
+      await fetch('/api/intelligence/prompts', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: p.id, isPinned: next }),
+      });
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  async function handleDeletePrompt(id: string) {
+    setPrompts((prev) => prev.filter((p) => p.id !== id));
+    try {
+      await fetch(`/api/intelligence/prompts?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  function handleImageSelect(file: File) {
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setErrorMsg('Supported image formats: PNG, JPEG, WEBP.');
+      return;
+    }
+    if (file.size > 3.5 * 1024 * 1024) {
+      setErrorMsg('Image exceeds 3.5 MB serverless upload limit.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const base64 = result.includes(',') ? result.split(',')[1] : result;
+      setImageAttachment({
+        name: file.name,
+        mimeType: file.type as 'image/png' | 'image/jpeg' | 'image/webp',
+        base64Data: base64,
+      });
+      setErrorMsg('');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function handleDeleteDoc(docId: string) {
+    setDocuments((prev) => prev.filter((d) => d.id !== docId));
+    setSelectedDocIds((prev) => {
+      const next = new Set(prev);
+      next.delete(docId);
+      return next;
+    });
+    setPendingPdfs((prev) => prev.filter((p) => p.id !== docId));
+    try {
+      await fetch(`/api/intelligence/documents?id=${encodeURIComponent(docId)}`, {
+        method: 'DELETE',
+      });
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  function handleAttachDoc(doc: IntelligenceDocument) {
+    setSelectedDocIds((prev) => new Set(prev).add(doc.id));
+    setPendingPdfs((prev) => [
+      ...prev.filter((p) => p.id !== doc.id),
+      {
+        id: doc.id,
+        name: doc.file_name,
+        sizeBytes: doc.file_size_bytes,
+        pageCount: doc.page_count,
+      },
+    ]);
+  }
+
+  async function handleLearnFromPdf() {
+    if (selectedDocIds.size === 0 || learningFromPdf) return;
+    setLearningFromPdf(true);
+    setErrorMsg('');
+    try {
+      const res = await fetch('/api/intelligence/memories/extract', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          docIds: Array.from(selectedDocIds),
+          workspaceId,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        memories?: IntelligenceMemory[];
+        error?: string;
+      } | null;
+      if (res.ok && data?.memories?.length) {
+        setMemories((prev) => [...data.memories!, ...prev]);
+      } else if (data?.error) {
+        setErrorMsg(data.error);
+      }
+    } catch {
+      setErrorMsg('Unable to extract memory facts from PDF.');
+    } finally {
+      setLearningFromPdf(false);
+    }
+  }
+
+  async function handleSaveChatToVault() {
+    if (messages.length === 0 || vaultSaved) return;
+    const title = messages.find((m) => m.role === 'user')?.content.slice(0, 120) || 'Intelligence Session';
+    const md = messages
+      .map((m) => `### ${m.role === 'user' ? 'User' : 'ZEVRA'}\n\n${m.content}`)
+      .join('\n\n---\n\n');
+    try {
+      const res = await fetch('/api/vault/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sourcePillar: 'intelligence',
+          itemKind: 'research_note',
+          title,
+          summary: messages[messages.length - 1]?.content.slice(0, 400) || title,
+          tags: ['intelligence', responseMode, modelId],
+          payload: { markdown: md, messageCount: messages.length },
+        }),
+      });
+      if (res.ok) setVaultSaved(true);
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  function handleExportChatMd() {
+    if (messages.length === 0) return;
+    const title = messages.find((m) => m.role === 'user')?.content.slice(0, 60) || 'zevra-chat';
+    const md = messages
+      .map((m) => `## ${m.role === 'user' ? 'User' : 'ZEVRA'}\n\n${m.content}`)
+      .join('\n\n---\n\n');
+    downloadMarkdownFile(title, md);
+  }
+
+  async function handlePdfUpload(file: File) {
+    if (file.size > 4 * 1024 * 1024) {
+      setErrorMsg('PDF exceeds 4 MB Vercel upload limit.');
+      return;
+    }
+    setUploadingDoc(true);
+    setErrorMsg('');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('workspaceId', workspaceId);
+      const res = await fetch('/api/intelligence/documents/upload', {
+        method: 'POST',
+        body: fd,
+      });
+      const data = (await res.json().catch(() => null)) as {
+        document?: IntelligenceDocument;
+        quota?: UserTokenQuota;
+        error?: string;
+      } | null;
+      if (data?.quota) setQuota(data.quota);
+      if (!res.ok || !data?.document) {
+        setErrorMsg(data?.error || 'PDF upload endpoint will be enabled in Milestone 2.');
+        return;
+      }
+      setDocuments((prev) => [data.document!, ...prev]);
+      setSelectedDocIds((prev) => new Set(prev).add(data.document!.id));
+      setPendingPdfs((prev) => [
+        ...prev.filter((p) => p.id !== data.document!.id),
+        {
+          id: data.document!.id,
+          name: data.document!.file_name,
+          sizeBytes: data.document!.file_size_bytes,
+          pageCount: data.document!.page_count,
+        },
+      ]);
+    } catch {
+      setErrorMsg('Unable to upload PDF.');
+    } finally {
+      setUploadingDoc(false);
+    }
+  }
+
+  async function handleVerifyClaims(msg: IntelligenceMessage) {
+    if (verifyingMsgId) return;
+    setVerifyingMsgId(msg.id);
+    try {
+      const res = await fetch('/api/intelligence/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messageId: msg.id,
+          content: msg.content,
+          selectedDocIds: Array.from(selectedDocIds),
+          webSearchEnabled,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        report?: VerificationReport;
+        quota?: UserTokenQuota;
+        error?: string;
+      } | null;
+      if (data?.quota) setQuota(data.quota);
+      if (res.ok && data?.report) {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === msg.id ? { ...m, verification_report: data.report! } : m))
+        );
+      } else if (data?.error) {
+        setErrorMsg(data.error);
+      }
+    } catch {
+      setErrorMsg('Unable to verify claims right now.');
+    } finally {
+      setVerifyingMsgId(null);
+    }
+  }
+
+  async function sendPrompt(overridePrompt?: string) {
+    if (quota.isExhausted) {
+      setErrorMsg(
+        `Daily token limit (${quota.tokenLimit.toLocaleString()}) reached. Resets in ${formatTimeUntilReset(quota.resetsAt)}.`
+      );
+      return;
+    }
+    const rawText = (overridePrompt ?? promptInput).trim();
+    const pendingImage = imageAttachment;
+    const attachedPdfs = pendingPdfs;
+    const text =
+      rawText ||
+      (pendingImage
+        ? 'Analyze this image in detail.'
+        : attachedPdfs.length > 0
+          ? 'Summarize and analyze the attached PDF.'
+          : '');
+    if (!text || isStreaming) return;
+
+    if (!overridePrompt) setPromptInput('');
+    setImageAttachment(null);
+    setPendingPdfs([]);
+    setErrorMsg('');
+    setStreamingText('');
+    setStreamingIntent(null);
+    setIsStreaming(true);
+
+    const activeDocIds = Array.from(
+      new Set([...Array.from(selectedDocIds), ...attachedPdfs.map((p) => p.id)])
+    );
+
+    const userMsg: IntelligenceMessage = {
+      id: `user-${Date.now()}`,
+      thread_id: activeThreadId ?? 'pending',
+      role: 'user',
+      content: text,
+      model_used: null,
+      intent_tag: null,
+      citations: [],
+      verification_report: null,
+      artifact_id: null,
+      attachments: [
+        ...attachedPdfs.map((p) => ({
+          name: p.name,
+          mimeType: 'application/pdf',
+          sizeBytes: p.sizeBytes,
+          documentId: p.id,
+        })),
+        ...(pendingImage
+          ? [
+              {
+                name: pendingImage.name,
+                mimeType: pendingImage.mimeType,
+                sizeBytes: Math.round((pendingImage.base64Data.length * 3) / 4),
+                previewDataUrl: `data:${pendingImage.mimeType};base64,${pendingImage.base64Data}`,
+              },
+            ]
+          : []),
+      ],
+      latency_ms: null,
+      created_at: new Date().toISOString(),
+    };
+
+    const historySnapshot = messages.slice(-10).map((m) => ({
+      role: m.role as 'user' | 'assistant',
+      content: m.content,
+    }));
+
+    setMessages((prev) => [...prev, userMsg]);
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const res = await fetch('/api/intelligence/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          threadId: activeThreadId,
+          prompt: text,
+          history: historySnapshot,
+          modelId,
+          responseMode,
+          memoryEnabled,
+          webSearchEnabled,
+          selectedDocIds: activeDocIds,
+          generateArtifact,
+          imageAttachment: pendingImage,
+          workspaceId,
+        }),
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        const err = (await res.json().catch(() => null)) as {
+          error?: string;
+          quota?: UserTokenQuota;
+        } | null;
+        if (err?.quota) setQuota(err.quota);
+        setErrorMsg(err?.error || `Request failed (${res.status}).`);
+        setIsStreaming(false);
+        return;
+      }
+
+      if (!res.body) {
+        setErrorMsg('Streaming unavailable.');
+        setIsStreaming(false);
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const blocks = buffer.split('\n\n');
+        buffer = blocks.pop() ?? '';
+
+        for (const block of blocks) {
+          const lines = block.split('\n');
+          const evLine = lines.find((l) => l.startsWith('event: '));
+          const dataLine = lines.find((l) => l.startsWith('data: '));
+          if (!evLine || !dataLine) continue;
+          const evType = evLine.slice(7).trim();
+          const payload = JSON.parse(dataLine.slice(6));
+
+          if (evType === 'intent') {
+            setStreamingIntent(payload.intent as IntentCategory);
+          } else if (evType === 'message_chunk') {
+            setStreamingText((prev) => prev + String(payload.delta ?? ''));
+          } else if (evType === 'message_complete') {
+            const completeMsg = payload.message as IntelligenceMessage;
+            const nextThreadId = String(payload.threadId);
+            const savedThread = payload.thread as IntelligenceThread | undefined;
+            setActiveThreadId(nextThreadId);
+            if (savedThread) {
+              setThreads((prev) => [
+                savedThread,
+                ...prev.filter((t) => t.id !== savedThread.id),
+              ]);
+            }
+            setMessages((prev) => [...prev, completeMsg]);
+            setStreamingText('');
+            setIsStreaming(false);
+            if (payload.quota) {
+              setQuota(payload.quota as UserTokenQuota);
+            }
+            if (payload.memoryAdded) {
+              setMemories((prev) => [payload.memoryAdded as IntelligenceMemory, ...prev]);
+            }
+            if (payload.artifact) {
+              setArtifacts((prev) => [payload.artifact as IntelligenceArtifact, ...prev]);
+            }
+            setPrompts((prev) => [
+              {
+                id: `local-p-${Date.now()}`,
+                prompt_text: text,
+                intent_tag: completeMsg.intent_tag,
+                folder_tag: 'general',
+                is_pinned: false,
+                created_at: new Date().toISOString(),
+              },
+              ...prev,
+            ]);
+          } else if (evType === 'error') {
+            setErrorMsg(String(payload.message || 'AI error'));
+            setIsStreaming(false);
+          }
+        }
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+      setErrorMsg('Connection interrupted. Please try again.');
+    } finally {
+      if (abortRef.current === controller) {
+        setIsStreaming(false);
+      }
+    }
+  }
+
+  return (
+    <div className="zd-intel-shell">
+      {/* 1. Slim Single-Row Interior Control Bar */}
+      <header className="zd-intel-toolbar zd-intel-glass">
+        <div className="zd-intel-segmented" role="tablist" aria-label="Intelligence views">
+          <span
+            aria-hidden="true"
+            className={`zd-intel-segmented-thumb ${
+              activeView === 'compare' ? 'is-compare' : activeView === 'tasks' ? 'is-tasks' : ''
+            }`}
+          />
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === 'chat'}
+            className={`zd-intel-seg-btn ${activeView === 'chat' ? 'is-active' : ''}`}
+            onClick={() => setActiveView('chat')}
+          >
+            <Sparkles size={13} />
+            <span>Command Chat</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === 'compare'}
+            className={`zd-intel-seg-btn ${activeView === 'compare' ? 'is-active' : ''}`}
+            onClick={() => setActiveView('compare')}
+          >
+            <Layers size={13} />
+            <span>Compare Models</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === 'tasks'}
+            className={`zd-intel-seg-btn ${activeView === 'tasks' ? 'is-active' : ''}`}
+            onClick={() => setActiveView('tasks')}
+          >
+            <ListTodo size={13} />
+            <span>Task Planner</span>
+          </button>
+        </div>
+
+        <div className="zd-intel-controls">
+          <select
+            className="zd-intel-select"
+            value={modelId}
+            onChange={(e) => setModelId(e.target.value as ModelOptionId)}
+            aria-label="Select AI model"
+          >
+            {Object.values(MODEL_CATALOG).map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="zd-intel-select"
+            value={responseMode}
+            onChange={(e) => setResponseMode(e.target.value as ResponseMode)}
+            aria-label="Select response mode"
+          >
+            {Object.values(RESPONSE_MODES).map((mode) => (
+              <option key={mode.id} value={mode.id}>
+                Mode: {mode.label}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            className="zd-intel-pill-btn"
+            onClick={handleNewThread}
+            title="Start a new chat"
+          >
+            <Plus size={13} />
+            <span>New Chat</span>
+          </button>
+
+          <button
+            type="button"
+            className="zd-intel-pill-btn"
+            onClick={() => setDrawerOpen(true)}
+          >
+            <History size={13} />
+            <span>Chat History ({threads.length})</span>
+          </button>
+
+          <button
+            type="button"
+            className="zd-intel-pill-btn"
+            onClick={() => setInspectorOpen((p) => !p)}
+            title={inspectorOpen ? 'Expand workspace' : 'Show context inspector'}
+            aria-label={inspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
+          >
+            {inspectorOpen ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
+            <span>{inspectorOpen ? 'Hide Context Panel' : 'Show Context Panel'}</span>
+          </button>
+        </div>
+      </header>
+
+      {/* 2. Main 2-Pane Spatial Cockpit */}
+      {activeView === 'chat' && (
+        <div className={`zd-intel-main-grid ${inspectorOpen ? '' : 'is-collapsed'}`}>
+          <section className="zd-intel-stage" aria-label="Command Chat Stage">
+            <div className="zd-intel-stream">
+              {messages.length === 0 && !isStreaming ? (
+                <div className="zd-intel-welcome">
+                  {(threads[0] || activePlan || artifacts[0]) && (
+                    <div className="zd-intel-resume-card zd-intel-glass">
+                      <div>
+                        <div style={{ fontSize: '0.72rem', color: '#fde68a', fontWeight: 700 }}>
+                          CONTINUE WORKING
+                        </div>
+                        <div style={{ fontSize: '0.94rem', fontWeight: 700, color: '#f8fafc', marginTop: 2 }}>
+                          {threads[0]?.title || activePlan?.goal || artifacts[0]?.title}
+                        </div>
+                      </div>
+                      {threads[0] && (
+                        <button
+                          type="button"
+                          className="zd-intel-pill-btn is-active"
+                          onClick={() => void loadThread(threads[0])}
+                        >
+                          <span>Resume Chat</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="zd-intel-starter-grid">
+                    {STARTER_INTENTS.map((s) => (
+                      <button
+                        key={s.title}
+                        type="button"
+                        className="zd-intel-starter-card zd-intel-glass"
+                        onClick={() => void sendPrompt(s.prompt)}
+                      >
+                        {s.icon === 'pdf' && <FileText size={17} color="#fde68a" />}
+                        {s.icon === 'code' && <Code2 size={17} color="#7dd3fc" />}
+                        {s.icon === 'web' && <Globe size={17} color="#6ee7b7" />}
+                        {s.icon === 'plan' && <ListTodo size={17} color="#ddd6fe" />}
+                        <div>
+                          <div style={{ fontSize: '0.85rem', fontWeight: 700 }}>{s.title}</div>
+                          <div style={{ fontSize: '0.74rem', color: '#94a3b8', marginTop: 2 }}>
+                            {s.prompt.slice(0, 52)}…
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {messages.map((msg) => (
+                    <article
+                      key={msg.id}
+                      className={`zd-intel-msg ${
+                        msg.role === 'user' ? 'zd-intel-msg--user' : 'zd-intel-msg--assistant zd-intel-glass'
+                      }`}
+                    >
+                      {msg.role === 'assistant' && (
+                        <div className="zd-intel-msg-meta">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                            {msg.intent_tag && (
+                              <span className="zd-intel-intent-badge">
+                                <Sparkles size={11} />
+                                <span>Intent: {msg.intent_tag}</span>
+                              </span>
+                            )}
+                            {msg.model_used && (
+                              <span style={{ color: '#94a3b8' }}>
+                                {msg.model_used}
+                                {msg.latency_ms ? ` · ${msg.latency_ms}ms` : ''}
+                              </span>
+                            )}
+                          </div>
+
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <button
+                              type="button"
+                              className="zd-intel-mini-btn"
+                              disabled={verifyingMsgId === msg.id}
+                              onClick={() => void handleVerifyClaims(msg)}
+                            >
+                              {verifyingMsgId === msg.id ? (
+                                <Loader2 size={11} className="animate-spin" />
+                              ) : (
+                                <ShieldCheck size={11} />
+                              )}
+                              <span>
+                                {verifyingMsgId === msg.id ? 'Checking...' : 'Verify Claims'}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className="zd-intel-mini-btn"
+                              onClick={() => {
+                                if (speakingMsgId === msg.id) {
+                                  stopSpeakingText();
+                                  setSpeakingMsgId(null);
+                                } else if (speakReplyText(msg.content)) {
+                                  setSpeakingMsgId(msg.id);
+                                }
+                              }}
+                            >
+                              {speakingMsgId === msg.id ? (
+                                <VolumeX size={11} />
+                              ) : (
+                                <Volume2 size={11} />
+                              )}
+                              <span>{speakingMsgId === msg.id ? 'Stop' : 'Speak'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {msg.role === 'user' ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                          {msg.attachments?.length > 0 && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                              {msg.attachments.map((att, idx) =>
+                                att.previewDataUrl ? (
+                                  <img
+                                    key={idx}
+                                    src={att.previewDataUrl}
+                                    alt={att.name}
+                                    style={{
+                                      maxWidth: 220,
+                                      maxHeight: 160,
+                                      borderRadius: 10,
+                                      objectFit: 'cover',
+                                      border: '1px solid rgba(255,255,255,0.18)',
+                                    }}
+                                  />
+                                ) : (
+                                  <span key={idx} className="zd-intel-cite-pill">
+                                    {att.mimeType === 'application/pdf' ? (
+                                      <FileText size={12} />
+                                    ) : (
+                                      <ImageIcon size={12} />
+                                    )}
+                                    <span>{att.name}</span>
+                                  </span>
+                                )
+                              )}
+                            </div>
+                          )}
+                          <p style={{ fontSize: '0.9rem', margin: 0 }}>{msg.content}</p>
+                        </div>
+                      ) : (
+                        <MarkdownRenderer
+                          content={msg.content}
+                          onCodeAction={(action, code, lang) => {
+                            void sendPrompt(
+                              `${action.toUpperCase()} this ${lang} code concisely:\n\`\`\`${lang}\n${code}\n\`\`\``
+                            );
+                          }}
+                        />
+                      )}
+
+                      {msg.citations?.length > 0 && (
+                        <div className="zd-intel-citations">
+                          {msg.citations.map((c) =>
+                            c.url ? (
+                              <a
+                                key={c.id}
+                                href={c.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="zd-intel-cite-pill"
+                              >
+                                {c.label}
+                              </a>
+                            ) : (
+                              <span key={c.id} className="zd-intel-cite-pill">
+                                {c.label}
+                              </span>
+                            )
+                          )}
+                        </div>
+                      )}
+
+                      {msg.verification_report && (
+                        <VerificationStrip report={msg.verification_report} />
+                      )}
+
+                      {msg.artifact && <ArtifactPreviewCard artifact={msg.artifact} />}
+                    </article>
+                  ))}
+
+                  {isStreaming && (
+                    <article className="zd-intel-msg zd-intel-msg--assistant zd-intel-glass">
+                      <div className="zd-intel-msg-meta">
+                        <span className="zd-intel-intent-badge">
+                          <Loader2 size={11} className="animate-spin" />
+                          <span>
+                            {streamingIntent ? `Intent: ${streamingIntent}` : 'Thinking...'}
+                          </span>
+                        </span>
+                      </div>
+                      {streamingText ? (
+                        <MarkdownRenderer content={streamingText} />
+                      ) : (
+                        <p style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
+                          Synthesizing response with {MODEL_CATALOG[modelId].label}...
+                        </p>
+                      )}
+                    </article>
+                  )}
+                  <div ref={streamEndRef} />
+                </>
+              )}
+            </div>
+
+            {quota.isExhausted && (
+              <div
+                role="alert"
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: 12,
+                  background: 'rgba(239, 68, 68, 0.14)',
+                  border: '1px solid rgba(248, 113, 113, 0.42)',
+                  color: '#fecaca',
+                  fontSize: '0.82rem',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 10,
+                }}
+              >
+                <span>
+                  Daily token limit ({quota.tokensUsed.toLocaleString()} /{' '}
+                  {quota.tokenLimit.toLocaleString()}) reached. Searches are locked for 24 hours.
+                </span>
+                <strong style={{ whiteSpace: 'nowrap' }}>
+                  Resets in {formatTimeUntilReset(quota.resetsAt)}
+                </strong>
+              </div>
+            )}
+
+            {errorMsg && (
+              <p role="alert" style={{ color: '#fca5a5', fontSize: '0.82rem', padding: '0 4px' }}>
+                {errorMsg}
+              </p>
+            )}
+
+            {/* Anchored Unified Liquid Glass Composer */}
+            <form
+              className="zd-intel-composer zd-intel-glass"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void sendPrompt();
+              }}
+            >
+              {(imageAttachment || pendingPdfs.length > 0) && (
+                <div style={{ padding: '8px 14px 0', display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {pendingPdfs.map((pdf) => (
+                    <span key={pdf.id} className="zd-intel-cite-pill">
+                      <FileText size={12} />
+                      <span>
+                        {pdf.name} ({pdf.pageCount}p)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPendingPdfs((prev) => prev.filter((x) => x.id !== pdf.id))
+                        }
+                        style={{ background: 'none', border: 0, color: '#fca5a5', cursor: 'pointer' }}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  {imageAttachment && (
+                    <span className="zd-intel-cite-pill">
+                      <ImageIcon size={12} />
+                      <span>{imageAttachment.name} (Vision)</span>
+                      <button
+                        type="button"
+                        onClick={() => setImageAttachment(null)}
+                        style={{ background: 'none', border: 0, color: '#fca5a5', cursor: 'pointer' }}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <textarea
+                className="zd-intel-textarea"
+                rows={1}
+                value={promptInput}
+                onChange={(e) => setPromptInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    void sendPrompt();
+                  }
+                }}
+                placeholder="Ask ZEVRA, attach a PDF/image, or generate docs & slides..."
+              />
+
+              <div className="zd-intel-composer-bar">
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                  <input
+                    ref={pdfInputRef}
+                    type="file"
+                    accept="application/pdf"
+                    hidden
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void handlePdfUpload(f);
+                      e.target.value = '';
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="zd-intel-pill-btn"
+                    onClick={() => pdfInputRef.current?.click()}
+                    disabled={uploadingDoc}
+                    title="Upload PDF (Max 4 MB)"
+                  >
+                    {uploadingDoc ? <Loader2 size={12} className="animate-spin" /> : <Paperclip size={12} />}
+                    <span>PDF</span>
+                  </button>
+
+                  <input
+                    ref={imgInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    hidden
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleImageSelect(f);
+                      e.target.value = '';
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="zd-intel-pill-btn"
+                    onClick={() => imgInputRef.current?.click()}
+                    title="Attach Image (Max 3.5 MB)"
+                  >
+                    <ImageIcon size={12} />
+                    <span>Image</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`zd-intel-pill-btn ${webSearchEnabled ? 'is-active' : ''}`}
+                    onClick={() => setWebSearchEnabled((p) => !p)}
+                  >
+                    <Globe size={12} />
+                    <span>Web {webSearchEnabled ? 'ON' : 'OFF'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`zd-intel-pill-btn ${memoryEnabled ? 'is-active' : ''}`}
+                    onClick={() => setMemoryEnabled((p) => !p)}
+                  >
+                    <span>Memory {memoryEnabled ? 'ON' : 'OFF'}</span>
+                  </button>
+
+                  <select
+                    className="zd-intel-select"
+                    value={generateArtifact}
+                    onChange={(e) =>
+                      setGenerateArtifact(e.target.value as 'none' | 'document' | 'presentation')
+                    }
+                    aria-label="Output format"
+                  >
+                    <option value="none">Chat Reply</option>
+                    <option value="document">Generate Doc</option>
+                    <option value="presentation">Generate Slides</option>
+                  </select>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <VoiceMicButton
+                    onTranscript={(t) =>
+                      setPromptInput((prev) => (prev ? `${prev} ${t}` : t))
+                    }
+                    onError={(err) => setErrorMsg(err)}
+                  />
+                  {isStreaming ? (
+                    <button
+                      type="button"
+                      className="zd-intel-pill-btn"
+                      style={{ borderColor: 'rgba(248,113,113,0.5)', color: '#fecaca' }}
+                      onClick={() => {
+                        abortRef.current?.abort();
+                        setIsStreaming(false);
+                      }}
+                    >
+                      <Square size={11} fill="currentColor" />
+                      <span>Stop</span>
+                    </button>
+                  ) : (
+                    <button type="submit" className="zd-intel-send-btn" disabled={quota.isExhausted}>
+                      <Send size={13} />
+                      <span>{quota.isExhausted ? 'Locked (24h)' : 'Send'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </form>
+          </section>
+
+          {inspectorOpen && (
+            <ContextInspector
+              documents={documents}
+              selectedDocIds={selectedDocIds}
+              onToggleDoc={(docId) =>
+                setSelectedDocIds((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(docId)) next.delete(docId);
+                  else next.add(docId);
+                  return next;
+                })
+              }
+              onAttachDoc={handleAttachDoc}
+              onDeleteDoc={(docId) => void handleDeleteDoc(docId)}
+              imageAttachmentName={imageAttachment?.name ?? null}
+              memoryEnabled={memoryEnabled}
+              onToggleMemoryEnabled={() => setMemoryEnabled((p) => !p)}
+              memories={memories}
+              onAddMemory={(fact) => void handleAddMemory(fact)}
+              onToggleMemoryFact={(m) => void handleToggleMemoryFact(m)}
+              onDeleteMemory={(id) => void handleDeleteMemory(id)}
+              onLearnFromPdf={() => void handleLearnFromPdf()}
+              learningFromPdf={learningFromPdf}
+              webSearchEnabled={webSearchEnabled}
+              onToggleWebSearch={() => setWebSearchEnabled((p) => !p)}
+              activePlan={activePlan}
+              onExecuteNextTaskStep={() => setActiveView('tasks')}
+              onOpenPlannerTab={() => setActiveView('tasks')}
+              hasMessages={messages.length > 0}
+              vaultSaved={vaultSaved}
+              onSaveChatToVault={() => void handleSaveChatToVault()}
+              onExportChatMd={handleExportChatMd}
+              quota={quota}
+            />
+          )}
+        </div>
+      )}
+
+      {activeView === 'compare' && (
+        <CompareModelsPane
+          responseMode={responseMode}
+          selectedDocIds={selectedDocIds}
+          isQuotaExhausted={quota.isExhausted}
+          onQuotaUpdate={setQuota}
+          onContinueWithWinner={(winPrompt, winText, winModelId) => {
+            setModelId(winModelId);
+            setMessages([
+              {
+                id: `user-${Date.now()}`,
+                thread_id: activeThreadId ?? 'local',
+                role: 'user',
+                content: winPrompt,
+                model_used: null,
+                intent_tag: null,
+                citations: [],
+                verification_report: null,
+                artifact_id: null,
+                attachments: [],
+                latency_ms: null,
+                created_at: new Date().toISOString(),
+              },
+              {
+                id: `win-${Date.now()}`,
+                thread_id: activeThreadId ?? 'local',
+                role: 'assistant',
+                content: winText,
+                model_used: MODEL_CATALOG[winModelId].label,
+                intent_tag: 'analysis',
+                citations: [],
+                verification_report: null,
+                artifact_id: null,
+                attachments: [],
+                latency_ms: null,
+                created_at: new Date().toISOString(),
+              },
+            ]);
+            setActiveView('chat');
+          }}
+        />
+      )}
+
+      {activeView === 'tasks' && (
+        <TaskPlannerPane
+          workspaceId={workspaceId}
+          plans={taskPlans}
+          isQuotaExhausted={quota.isExhausted}
+          onQuotaUpdate={setQuota}
+          onPlansChange={setTaskPlans}
+          onSendOutputToChat={(output) => {
+            setPromptInput(`Continue from this completed task output:\n${output.slice(0, 1200)}`);
+            setActiveView('chat');
+          }}
+        />
+      )}
+
+      <HistoryPromptsDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        threads={threads}
+        activeThreadId={activeThreadId}
+        onSelectThread={(t) => void loadThread(t)}
+        onNewThread={handleNewThread}
+        onDeleteThread={(id) => void handleDeleteThread(id)}
+        prompts={prompts}
+        onUsePrompt={(text) => setPromptInput(text)}
+        onTogglePinPrompt={(p) => void handleTogglePinPrompt(p)}
+        onDeletePrompt={(id) => void handleDeletePrompt(id)}
+      />
+    </div>
+  );
+}
+
+function VerificationStrip({ report }: { report: VerificationReport }) {
+  return (
+    <div className="zd-intel-verify-strip">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#6ee7b7', fontWeight: 700 }}>
+        <ShieldCheck size={14} />
+        <span>Claim Verification · {report.summary}</span>
+      </div>
+      {report.claims.map((c, idx) => (
+        <div key={idx} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+          <CheckCircle2
+            size={13}
+            color={
+              c.status === 'supported'
+                ? '#34d399'
+                : c.status === 'needs_context'
+                  ? '#fde68a'
+                  : '#f87171'
+            }
+            style={{ marginTop: 2, flexShrink: 0 }}
+          />
+          <div>
+            <strong>[{c.status}]</strong> {c.claim} —{' '}
+            <span style={{ color: '#94a3b8' }}>{c.evidence}</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

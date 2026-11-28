@@ -3,6 +3,12 @@ import { z } from 'zod';
 import { executeDiscoveryPipeline } from '@/features/discovery/agents/orchestrator';
 import type { AgentEvent } from '@/features/discovery/agents/types';
 import { getActiveWorkspaceId } from '@/features/discovery/services/catalog-repository';
+import {
+  assertQuotaAvailable,
+  consumeQuotaTokens,
+  estimateTokensFromChars,
+  formatTimeUntilReset,
+} from '@/lib/quota/user-token-quota';
 import { buildRateLimitHeaders, checkRateLimit } from '@/lib/ratelimit';
 import { createClient } from '@/lib/supabase/server';
 
@@ -47,6 +53,17 @@ export async function POST(request: Request) {
         status: 429,
         headers: buildRateLimitHeaders(rl),
       }
+    );
+  }
+
+  const quotaCheck = await assertQuotaAvailable(user);
+  if (!quotaCheck.allowed) {
+    return NextResponse.json(
+      {
+        error: `Daily token limit (${quotaCheck.quota.tokenLimit.toLocaleString()}) reached. Resets in ${formatTimeUntilReset(quotaCheck.quota.resetsAt)}.`,
+        quota: quotaCheck.quota,
+      },
+      { status: 429 }
     );
   }
 
@@ -95,7 +112,7 @@ export async function POST(request: Request) {
       };
 
       try {
-        await executeDiscoveryPipeline({
+        const report = await executeDiscoveryPipeline({
           query: parsed.data.query,
           filters: parsed.data.filters ?? {},
           userId: user.id,
@@ -103,6 +120,10 @@ export async function POST(request: Request) {
           signal: request.signal,
           emit: safeEmit,
         });
+        await consumeQuotaTokens(
+          user,
+          estimateTokensFromChars(parsed.data.query.length + JSON.stringify(report.recommendedOptions).length)
+        );
       } catch (err) {
         if (!request.signal.aborted && !(err instanceof Error && err.name === 'AbortError')) {
           safeEmit({
