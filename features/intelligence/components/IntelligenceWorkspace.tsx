@@ -2,8 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
+  Check,
   CheckCircle2,
   Code2,
+  Copy,
+  Download,
   FileText,
   Globe,
   History,
@@ -14,11 +18,15 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Paperclip,
+  Pencil,
   Plus,
+  RotateCcw,
   Send,
   ShieldCheck,
   Sparkles,
   Square,
+  ThumbsDown,
+  ThumbsUp,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -63,23 +71,23 @@ interface IntelligenceWorkspaceProps {
 
 const STARTER_INTENTS = [
   {
-    title: 'Analyze PDF & Build Deck',
-    prompt: 'Analyze my attached PDF and create an 8-slide executive presentation outline.',
+    title: 'Analyze PDF',
+    prompt: 'Summarize my attached PDF and extract the key action items.',
     icon: 'pdf' as const,
   },
   {
-    title: 'Debug & Architect Code',
-    prompt: 'Design a scalable Redis rate-limiting architecture in TypeScript for 10,000 users.',
+    title: 'Debug Code',
+    prompt: 'Help me debug and optimize this code snippet:\n',
     icon: 'code' as const,
   },
   {
-    title: 'Web Research Report',
-    prompt: 'Research the best open-weight local coding models and summarize trade-offs.',
+    title: 'Web Research',
+    prompt: 'Research and compare the best tools for ',
     icon: 'web' as const,
   },
   {
-    title: 'Plan a Full Project',
-    prompt: 'Break down building a SaaS MVP with Next.js and Supabase into clear engineering milestones.',
+    title: 'Plan Project',
+    prompt: 'Break down the architecture and milestones for building ',
     icon: 'plan' as const,
   },
 ];
@@ -102,6 +110,23 @@ export default function IntelligenceWorkspace({
   const [threads, setThreads] = useState<IntelligenceThread[]>(initialThreads);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [messages, setMessages] = useState<IntelligenceMessage[]>([]);
+  const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
+  const [feedbackByMsgId, setFeedbackByMsgId] = useState<Record<string, 'up' | 'down'>>({});
+  const [showJumpToLatest, setShowJumpToLatest] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const streamRef = useRef<HTMLDivElement>(null);
+
+  const handleCopyMessage = async (msgId: string, content: string) => {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedMsgId(msgId);
+      setTimeout(() => {
+        setCopiedMsgId((prev) => (prev === msgId ? null : prev));
+      }, 1800);
+    } catch {
+      // Clipboard blocked
+    }
+  };
 
   const [modelId, setModelId] = useState<ModelOptionId>('gemini-flash');
   const [responseMode, setResponseMode] = useState<ResponseMode>('developer');
@@ -749,18 +774,18 @@ export default function IntelligenceWorkspace({
             onClick={() => setDrawerOpen(true)}
           >
             <History size={13} />
-            <span>Chat History ({threads.length})</span>
+            <span>History ({threads.length})</span>
           </button>
 
           <button
             type="button"
-            className="zd-intel-pill-btn"
+            className="zd-intel-pill-btn zd-intel-context-btn"
             onClick={() => setInspectorOpen((p) => !p)}
-            title={inspectorOpen ? 'Expand workspace' : 'Show context inspector'}
-            aria-label={inspectorOpen ? 'Collapse inspector' : 'Expand inspector'}
+            title={inspectorOpen ? 'Hide Context Panel' : 'Show Context Panel'}
+            aria-label={inspectorOpen ? 'Hide Context Panel' : 'Show Context Panel'}
           >
             {inspectorOpen ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
-            <span>{inspectorOpen ? 'Hide Context Panel' : 'Show Context Panel'}</span>
+            <span>Context</span>
           </button>
         </div>
       </header>
@@ -769,56 +794,49 @@ export default function IntelligenceWorkspace({
       {activeView === 'chat' && (
         <div className={`zd-intel-main-grid ${inspectorOpen ? '' : 'is-collapsed'}`}>
           <section className="zd-intel-stage" aria-label="Command Chat Stage">
-            <div className="zd-intel-stream">
+            <div
+              ref={streamRef}
+              className="zd-intel-stream"
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+                setShowJumpToLatest(distFromBottom > 180);
+              }}
+            >
               {messages.length === 0 && !isStreaming ? (
                 <div className="zd-intel-welcome">
-                  {(threads[0] || activePlan || artifacts[0]) && (
-                    <div className="zd-intel-resume-card zd-intel-glass">
-                      <div>
-                        <div style={{ fontSize: '0.72rem', color: '#fde68a', fontWeight: 700 }}>
-                          CONTINUE WORKING
-                        </div>
-                        <div style={{ fontSize: '0.94rem', fontWeight: 700, color: '#f8fafc', marginTop: 2 }}>
-                          {threads[0]?.title || activePlan?.goal || artifacts[0]?.title}
-                        </div>
-                      </div>
-                      {threads[0] && (
-                        <button
-                          type="button"
-                          className="zd-intel-pill-btn is-active"
-                          onClick={() => void loadThread(threads[0])}
-                        >
-                          <span>Resume Chat</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
+                  <span className="zd-intel-welcome-badge">
+                    <Sparkles size={13} />
+                    <span>ZEVRA Intelligence</span>
+                  </span>
+                  <h2 className="zd-intel-welcome-title">What are we building today?</h2>
+                  <p className="zd-intel-welcome-sub">
+                    Ask anything, attach a PDF or image, or pick a quick starter below.
+                  </p>
 
-                  <div className="zd-intel-starter-grid">
+                  <div className="zd-intel-chip-row">
                     {STARTER_INTENTS.map((s) => (
                       <button
                         key={s.title}
                         type="button"
-                        className="zd-intel-starter-card zd-intel-glass"
-                        onClick={() => void sendPrompt(s.prompt)}
+                        className="zd-intel-chip zd-intel-glass"
+                        onClick={() => {
+                          setPromptInput(s.prompt);
+                          textareaRef.current?.focus();
+                        }}
                       >
-                        {s.icon === 'pdf' && <FileText size={17} color="#fde68a" />}
-                        {s.icon === 'code' && <Code2 size={17} color="#7dd3fc" />}
-                        {s.icon === 'web' && <Globe size={17} color="#6ee7b7" />}
-                        {s.icon === 'plan' && <ListTodo size={17} color="#ddd6fe" />}
-                        <div>
-                          <div style={{ fontSize: '0.85rem', fontWeight: 700 }}>{s.title}</div>
-                          <div style={{ fontSize: '0.74rem', color: '#94a3b8', marginTop: 2 }}>
-                            {s.prompt.slice(0, 52)}…
-                          </div>
-                        </div>
+                        {s.icon === 'pdf' && <FileText size={15} color="#fde68a" />}
+                        {s.icon === 'code' && <Code2 size={15} color="#7dd3fc" />}
+                        {s.icon === 'web' && <Globe size={15} color="#6ee7b7" />}
+                        {s.icon === 'plan' && <ListTodo size={15} color="#ddd6fe" />}
+                        <span>{s.title}</span>
                       </button>
                     ))}
                   </div>
                 </div>
               ) : (
                 <>
-                  {messages.map((msg) => (
+                  {messages.map((msg, msgIdx) => (
                     <article
                       key={msg.id}
                       className={`zd-intel-msg ${
@@ -840,43 +858,6 @@ export default function IntelligenceWorkspace({
                                 {msg.latency_ms ? ` · ${msg.latency_ms}ms` : ''}
                               </span>
                             )}
-                          </div>
-
-                          <div style={{ display: 'flex', gap: 6 }}>
-                            <button
-                              type="button"
-                              className="zd-intel-mini-btn"
-                              disabled={verifyingMsgId === msg.id}
-                              onClick={() => void handleVerifyClaims(msg)}
-                            >
-                              {verifyingMsgId === msg.id ? (
-                                <Loader2 size={11} className="animate-spin" />
-                              ) : (
-                                <ShieldCheck size={11} />
-                              )}
-                              <span>
-                                {verifyingMsgId === msg.id ? 'Checking...' : 'Verify Claims'}
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              className="zd-intel-mini-btn"
-                              onClick={() => {
-                                if (speakingMsgId === msg.id) {
-                                  stopSpeakingText();
-                                  setSpeakingMsgId(null);
-                                } else if (speakReplyText(msg.content)) {
-                                  setSpeakingMsgId(msg.id);
-                                }
-                              }}
-                            >
-                              {speakingMsgId === msg.id ? (
-                                <VolumeX size={11} />
-                              ) : (
-                                <Volume2 size={11} />
-                              )}
-                              <span>{speakingMsgId === msg.id ? 'Stop' : 'Speak'}</span>
-                            </button>
                           </div>
                         </div>
                       )}
@@ -913,16 +894,158 @@ export default function IntelligenceWorkspace({
                             </div>
                           )}
                           <p style={{ fontSize: '0.9rem', margin: 0 }}>{msg.content}</p>
+                          <div className="zd-intel-user-actions">
+                            <button
+                              type="button"
+                              className="zd-intel-mini-btn"
+                              onClick={() => void handleCopyMessage(msg.id, msg.content)}
+                              title="Copy prompt"
+                            >
+                              {copiedMsgId === msg.id ? (
+                                <Check size={11} color="#86efac" />
+                              ) : (
+                                <Copy size={11} />
+                              )}
+                              <span>{copiedMsgId === msg.id ? 'Copied' : 'Copy'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="zd-intel-mini-btn"
+                              onClick={() => {
+                                setPromptInput(msg.content);
+                                textareaRef.current?.focus();
+                              }}
+                              title="Edit and resend prompt"
+                            >
+                              <Pencil size={11} />
+                              <span>Edit</span>
+                            </button>
+                          </div>
                         </div>
                       ) : (
-                        <MarkdownRenderer
-                          content={msg.content}
-                          onCodeAction={(action, code, lang) => {
-                            void sendPrompt(
-                              `${action.toUpperCase()} this ${lang} code concisely:\n\`\`\`${lang}\n${code}\n\`\`\``
-                            );
-                          }}
-                        />
+                        <>
+                          <MarkdownRenderer
+                            content={msg.content}
+                            onCodeAction={(action, code, lang) => {
+                              void sendPrompt(
+                                `${action.toUpperCase()} this ${lang} code concisely:\n\`\`\`${lang}\n${code}\n\`\`\``
+                              );
+                            }}
+                          />
+                          <div className="zd-intel-msg-actions" role="toolbar" aria-label="Response actions">
+                            <button
+                              type="button"
+                              className={`zd-intel-mini-btn${copiedMsgId === msg.id ? ' is-success' : ''}`}
+                              onClick={() => void handleCopyMessage(msg.id, msg.content)}
+                              title="Copy full response"
+                            >
+                              {copiedMsgId === msg.id ? (
+                                <Check size={12} color="#86efac" />
+                              ) : (
+                                <Copy size={12} />
+                              )}
+                              <span>{copiedMsgId === msg.id ? 'Copied' : 'Copy'}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              className="zd-intel-mini-btn"
+                              disabled={isStreaming}
+                              onClick={() => {
+                                const prevUser = [...messages.slice(0, msgIdx)]
+                                  .reverse()
+                                  .find((m) => m.role === 'user');
+                                if (prevUser?.content) {
+                                  void sendPrompt(prevUser.content);
+                                }
+                              }}
+                              title="Regenerate response"
+                            >
+                              <RotateCcw size={12} />
+                              <span>Regenerate</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              className="zd-intel-mini-btn"
+                              onClick={() => {
+                                if (speakingMsgId === msg.id) {
+                                  stopSpeakingText();
+                                  setSpeakingMsgId(null);
+                                } else if (speakReplyText(msg.content)) {
+                                  setSpeakingMsgId(msg.id);
+                                }
+                              }}
+                            >
+                              {speakingMsgId === msg.id ? <VolumeX size={12} /> : <Volume2 size={12} />}
+                              <span>{speakingMsgId === msg.id ? 'Stop' : 'Speak'}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              className="zd-intel-mini-btn"
+                              disabled={verifyingMsgId === msg.id}
+                              onClick={() => void handleVerifyClaims(msg)}
+                            >
+                              {verifyingMsgId === msg.id ? (
+                                <Loader2 size={12} className="animate-spin" />
+                              ) : (
+                                <ShieldCheck size={12} />
+                              )}
+                              <span>
+                                {verifyingMsgId === msg.id ? 'Checking...' : 'Verify'}
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              className="zd-intel-mini-btn"
+                              onClick={() =>
+                                downloadMarkdownFile(
+                                  `zevra-reply-${msg.id.slice(0, 8)}.md`,
+                                  msg.content
+                                )
+                              }
+                              title="Download as Markdown"
+                            >
+                              <Download size={12} />
+                              <span>.md</span>
+                            </button>
+
+                            <div className="zd-intel-feedback-pair">
+                              <button
+                                type="button"
+                                className={`zd-intel-mini-btn${
+                                  feedbackByMsgId[msg.id] === 'up' ? ' is-liked' : ''
+                                }`}
+                                aria-label="Helpful response"
+                                onClick={() =>
+                                  setFeedbackByMsgId((prev) => ({
+                                    ...prev,
+                                    [msg.id]: prev[msg.id] === 'up' ? (undefined as unknown as 'up') : 'up',
+                                  }))
+                                }
+                              >
+                                <ThumbsUp size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                className={`zd-intel-mini-btn${
+                                  feedbackByMsgId[msg.id] === 'down' ? ' is-disliked' : ''
+                                }`}
+                                aria-label="Unhelpful response"
+                                onClick={() =>
+                                  setFeedbackByMsgId((prev) => ({
+                                    ...prev,
+                                    [msg.id]: prev[msg.id] === 'down' ? (undefined as unknown as 'down') : 'down',
+                                  }))
+                                }
+                              >
+                                <ThumbsDown size={12} />
+                              </button>
+                            </div>
+                          </div>
+                        </>
                       )}
 
                       {msg.citations?.length > 0 && (
@@ -978,6 +1101,20 @@ export default function IntelligenceWorkspace({
                 </>
               )}
             </div>
+
+            {showJumpToLatest && messages.length > 0 && (
+              <button
+                type="button"
+                className="zd-intel-jump-btn"
+                onClick={() => {
+                  streamEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+                  setShowJumpToLatest(false);
+                }}
+              >
+                <ArrowDown size={13} />
+                <span>Latest</span>
+              </button>
+            )}
 
             {quota.isExhausted && (
               <div
@@ -1055,6 +1192,7 @@ export default function IntelligenceWorkspace({
               )}
 
               <textarea
+                ref={textareaRef}
                 className="zd-intel-textarea"
                 rows={1}
                 value={promptInput}

@@ -64,7 +64,7 @@ function LoginContent() {
         )}
 
         <p className="za-foot-note" style={{ marginTop: 22 }}>
-          Protected by Supabase PKCE &amp; Row-Level Security. By continuing, you agree to our{' '}
+          Protected by ZEVRA Workspace Security. By continuing, you agree to our{' '}
           <Link href="/terms" className="za-link">
             Terms
           </Link>{' '}
