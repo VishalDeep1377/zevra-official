@@ -1,5 +1,6 @@
 'use client';
 
+import type { MouseEvent } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -25,10 +26,16 @@ function formatTierLabel(tier: PricingTier): string {
     case 'freemium':
       return 'FREEMIUM · LIMITED';
     case 'free_trial_only':
-      return 'TRIAL ONLY · NOT FREE';
+      return 'TRIAL ONLY · EXCLUDED';
     case 'paid_only':
       return 'PAID ONLY';
   }
+}
+
+function handleSpotlightMove(e: MouseEvent<HTMLElement>) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
 }
 
 interface VerdictPanelProps {
@@ -49,9 +56,9 @@ export default function VerdictPanel({
   const { taskUnderstanding } = report;
 
   return (
-    <div className="zd-disc-verdict">
+    <div className="zd-disc-verdict" style={{ marginTop: 18 }}>
       {report.degraded && (
-        <div className="zd-disc-banner zd-disc-banner--warn zd-glass">
+        <div className="zd-disc-banner zd-disc-banner--warn zd-glass zd-disc-animate-in">
           <span>
             Gemini free-tier quota was temporarily busy — ZEVRA synthesized this report
             deterministically from the verified catalog without hallucination.
@@ -59,8 +66,12 @@ export default function VerdictPanel({
         </div>
       )}
 
-      {/* 1. Task Understanding Banner */}
-      <section className="zd-disc-card zd-glass" aria-label="Task Understanding">
+      {/* 1. Task Understanding Banner + Save to Vault */}
+      <section
+        className="zd-disc-card zd-glass zd-disc-spotlight zd-disc-animate-in"
+        onMouseMove={handleSpotlightMove}
+        aria-label="Task Understanding"
+      >
         <div className="zd-disc-card-head">
           <div className="zd-disc-section-title">
             <Sparkles size={16} color="#38bdf8" />
@@ -98,38 +109,48 @@ export default function VerdictPanel({
             )}
           </div>
         </div>
+
         <p style={{ fontSize: '0.9rem', color: '#e2e8f0' }}>{taskUnderstanding.coreGoal}</p>
+
         <div className="zd-disc-chips">
-          <span className="zd-disc-chip">Policy: {taskUnderstanding.budgetPolicy}</span>
+          <span className="zd-disc-meta-chip">Policy: {taskUnderstanding.budgetPolicy}</span>
           {taskUnderstanding.excludeFreeTrials && (
-            <span className="zd-disc-chip" style={{ borderColor: 'rgba(16,185,129,0.4)', color: '#6ee7b7' }}>
+            <span
+              className="zd-disc-meta-chip"
+              style={{ borderColor: 'rgba(16,185,129,0.4)', color: '#6ee7b7' }}
+            >
               Zero Fake-Free Enforced
             </span>
           )}
           {taskUnderstanding.inputConstraints.fileType && (
-            <span className="zd-disc-chip">
+            <span className="zd-disc-meta-chip">
               Input: {taskUnderstanding.inputConstraints.fileType.toUpperCase()}
             </span>
           )}
           {taskUnderstanding.inputConstraints.minPages && (
-            <span className="zd-disc-chip">
+            <span className="zd-disc-meta-chip">
               Min Pages: {taskUnderstanding.inputConstraints.minPages}+
             </span>
           )}
           {taskUnderstanding.outputFormat && (
-            <span className="zd-disc-chip">Output: {taskUnderstanding.outputFormat}</span>
+            <span className="zd-disc-meta-chip">Output: {taskUnderstanding.outputFormat}</span>
           )}
           {taskUnderstanding.taskSlugs.map((slug) => (
-            <span key={slug} className="zd-disc-chip">
+            <span key={slug} className="zd-disc-meta-chip">
               #{slug}
             </span>
           ))}
         </div>
       </section>
 
-      {/* 2. Recommended 2-Step Free Workflow (when applicable) */}
+      {/* 2. Recommended 2-Step Free Workflow */}
       {report.recommendedWorkflow && (
-        <section className="zd-disc-workflow-card zd-glass" aria-label="Recommended Free Workflow">
+        <section
+          className="zd-disc-workflow-card zd-glass zd-disc-spotlight zd-disc-animate-in"
+          style={{ animationDelay: '60ms' }}
+          onMouseMove={handleSpotlightMove}
+          aria-label="Recommended Free Workflow"
+        >
           <div className="zd-disc-section-title">
             <GitBranch size={17} color="#38bdf8" />
             <span>{report.recommendedWorkflow.title}</span>
@@ -139,8 +160,19 @@ export default function VerdictPanel({
           </p>
           <div className="zd-disc-workflow-steps">
             {report.recommendedWorkflow.steps.map((step) => (
-              <div key={step.stepOrder} className="zd-disc-workflow-step">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div
+                key={step.stepOrder}
+                className="zd-disc-workflow-step zd-disc-spotlight"
+                onMouseMove={handleSpotlightMove}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
+                >
                   <strong style={{ fontSize: '0.88rem', color: '#bae6fd' }}>
                     Step {step.stepOrder}: {step.itemName}
                   </strong>
@@ -178,10 +210,15 @@ export default function VerdictPanel({
           <span>Verified Options ({report.recommendedOptions.length})</span>
         </div>
         <div className="zd-disc-cards-grid">
-          {report.recommendedOptions.map((opt) => {
+          {report.recommendedOptions.map((opt, idx) => {
             const isSaved = bookmarkedSlugs.has(opt.slug);
             return (
-              <article key={opt.slug} className="zd-disc-card zd-glass">
+              <article
+                key={opt.slug}
+                className="zd-disc-card zd-glass zd-disc-spotlight zd-disc-animate-in"
+                style={{ animationDelay: `${(idx + 2) * 45}ms` }}
+                onMouseMove={handleSpotlightMove}
+              >
                 <div className="zd-disc-card-head">
                   <div>
                     <h3 className="zd-disc-card-title">{opt.name}</h3>
@@ -241,7 +278,11 @@ export default function VerdictPanel({
 
       {/* 4. Free-Plan Restrictions Comparison Matrix */}
       {report.freePlanMatrix.length > 0 && (
-        <section className="zd-disc-table-wrap zd-glass" aria-label="Free-Plan Restrictions Matrix">
+        <section
+          className="zd-disc-table-wrap zd-glass zd-disc-animate-in"
+          style={{ animationDelay: '180ms' }}
+          aria-label="Free-Plan Restrictions Matrix"
+        >
           <div className="zd-disc-section-title" style={{ marginBottom: 12 }}>
             <span>Agent 04 · Free-Plan Restrictions Comparison</span>
           </div>
@@ -286,10 +327,14 @@ export default function VerdictPanel({
 
       {/* 5. Excluded Trial / Paid Tools Audit */}
       {report.rejectedAsNotFree.length > 0 && (
-        <section className="zd-disc-rejected-box zd-glass" aria-label="Excluded Not Truly Free Tools">
+        <section
+          className="zd-disc-rejected-box zd-glass zd-disc-animate-in"
+          style={{ animationDelay: '220ms' }}
+          aria-label="Excluded Not Truly Free Tools"
+        >
           <div className="zd-disc-section-title" style={{ color: '#fca5a5' }}>
             <ShieldAlert size={17} />
-            <span>Excluded: Not Truly Free ({report.rejectedAsNotFree.length})</span>
+            <span>Excluded: Trial Only / Not Truly Free ({report.rejectedAsNotFree.length})</span>
           </div>
           <ul className="zd-disc-list">
             {report.rejectedAsNotFree.map((rej) => (
@@ -303,7 +348,11 @@ export default function VerdictPanel({
 
       {/* 6. Honest Limitations Box (Agent 06 Critic) */}
       {report.limitations.length > 0 && (
-        <section className="zd-disc-limits-box zd-glass" aria-label="Honest Limitations">
+        <section
+          className="zd-disc-limits-box zd-glass zd-disc-animate-in"
+          style={{ animationDelay: '260ms' }}
+          aria-label="Honest Limitations"
+        >
           <div className="zd-disc-section-title" style={{ color: '#fde68a' }}>
             <AlertTriangle size={17} />
             <span>Agent 06 · Honest Limitations &amp; Caveats</span>

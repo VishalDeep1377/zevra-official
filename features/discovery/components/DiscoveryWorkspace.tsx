@@ -1,7 +1,19 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Compass, Database, Loader2, Send, Sparkles } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Compass,
+  Database,
+  FileText,
+  History,
+  Loader2,
+  Mic,
+  Sparkles,
+  Square,
+  Terminal,
+} from 'lucide-react';
 import type { AgentEvent, BudgetPolicy, FinalDiscoveryReport } from '../agents/types';
 import type { DiscoveryAgentRunSummary, DiscoveryCatalogItem } from '../types';
 import MissionControlStrip, {
@@ -12,10 +24,36 @@ import VerdictPanel from './VerdictPanel';
 import VerifiedDirectory from './VerifiedDirectory';
 import '../discovery.css';
 
-const DEMO_PROMPTS = [
-  'I need a free AI tool to create a presentation from a 100-page PDF.',
-  'Free open-source local AI coding assistant for my Windows laptop.',
-  'Truly free AI tool to transcribe 2-hour lecture recordings.',
+interface StarterItem {
+  title: string;
+  subtitle: string;
+  prompt: string;
+  tone: 'gold' | 'sapphire' | 'violet';
+  icon: 'pdf' | 'code' | 'mic';
+}
+
+const STARTER_CARDS: StarterItem[] = [
+  {
+    title: '100-Page PDF to Slides',
+    subtitle: 'Free deck workflow',
+    prompt: 'I need a free AI tool to create a presentation from a 100-page PDF.',
+    tone: 'gold',
+    icon: 'pdf',
+  },
+  {
+    title: 'Local Open-Source Coder',
+    subtitle: 'Windows laptop LLMs',
+    prompt: 'Free open-source local AI coding assistant for my Windows laptop.',
+    tone: 'sapphire',
+    icon: 'code',
+  },
+  {
+    title: 'Transcribe 2-Hr Lectures',
+    subtitle: 'Zero-cost audio notes',
+    prompt: 'Truly free AI tool to transcribe 2-hour lecture recordings.',
+    tone: 'violet',
+    icon: 'mic',
+  },
 ];
 
 interface DiscoveryWorkspaceProps {
@@ -37,6 +75,7 @@ export default function DiscoveryWorkspace({
   const [query, setQuery] = useState('');
   const [budgetPolicy, setBudgetPolicy] = useState<BudgetPolicy>('strict_free');
   const [beginnerOnly, setBeginnerOnly] = useState(false);
+  const [recentOpen, setRecentOpen] = useState(false);
 
   const [nodes, setNodes] = useState<AgentNodeUiState[]>(INITIAL_AGENT_NODES);
   const [isRunning, setIsRunning] = useState(false);
@@ -211,6 +250,12 @@ export default function DiscoveryWorkspace({
     }
   }
 
+  function handleStopRun() {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    setIsRunning(false);
+  }
+
   async function runSearch(promptText?: string) {
     const targetQuery = (promptText ?? query).trim();
     if (targetQuery.length < 3) {
@@ -222,12 +267,12 @@ export default function DiscoveryWorkspace({
       setQuery(targetQuery);
     }
 
-    // Adjustment 3: abort any in-flight SSE run before launching a new one
     abortControllerRef.current?.abort();
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
     setActiveTab('matchmaker');
+    setRecentOpen(false);
     setErrorMsg('');
     setReport(null);
     setVaultStatus('idle');
@@ -299,32 +344,51 @@ export default function DiscoveryWorkspace({
 
   return (
     <div className="zd-disc-shell">
-      {/* Pillar 02 Header */}
-      <header className="zd-disc-header zd-glass">
-        <div>
-          <p className="zd-disc-eyebrow">Pillar 02 · AI Tools &amp; Models</p>
-          <h1 className="zd-disc-title">
-            <Compass size={24} color="#38bdf8" />
-            <span>ZEVRA Discovery</span>
-          </h1>
-          <p className="zd-disc-sub">
-            7 collaborating AI &amp; verification agents grounded on real capabilities, free-plan
-            caps, and official links — zero fake-free trials.
-          </p>
+      {/* 1. Frameless Single-Row Header */}
+      <header className="zd-disc-header">
+        <div className="zd-disc-brand">
+          <span className="zd-disc-orb" aria-hidden="true">
+            <Compass size={19} />
+          </span>
+          <h1 className="zd-disc-title">ZEVRA Discovery</h1>
+          <span
+            className="zd-disc-live-pill"
+            title={`Workspace: ${workspaceName} · ${
+              catalogSource === 'supabase' ? 'Supabase Live' : 'Verified Fallback Catalog'
+            }`}
+          >
+            <span className="zd-disc-live-dot" aria-hidden="true" />
+            <span>
+              {initialCatalog.length} Verified ·{' '}
+              {catalogSource === 'supabase' ? 'Live' : 'Seed'}
+            </span>
+          </span>
         </div>
 
-        <div className="zd-disc-header-actions">
-          <span className="zd-disc-chip">
-            Workspace: {workspaceName} ·{' '}
-            {catalogSource === 'supabase' ? 'Supabase Live' : 'Verified Fallback Catalog'}
-          </span>
+        <div className="zd-disc-header-right">
+          {initialRuns.length > 0 && (
+            <button
+              type="button"
+              className="zd-disc-recent-btn"
+              onClick={() => setRecentOpen((prev) => !prev)}
+            >
+              <History size={13} />
+              <span>Recent ({initialRuns.length})</span>
+            </button>
+          )}
 
-          <div className="zd-disc-tabs" role="tablist" aria-label="Discovery views">
+          <div className="zd-disc-segmented" role="tablist" aria-label="Discovery views">
+            <span
+              aria-hidden="true"
+              className={`zd-disc-segmented-thumb ${
+                activeTab === 'directory' ? 'is-directory' : ''
+              }`}
+            />
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'matchmaker'}
-              className={`zd-disc-tab ${activeTab === 'matchmaker' ? 'is-active' : ''}`}
+              className={`zd-disc-seg-btn ${activeTab === 'matchmaker' ? 'is-active' : ''}`}
               onClick={() => setActiveTab('matchmaker')}
             >
               <Sparkles size={14} />
@@ -334,7 +398,7 @@ export default function DiscoveryWorkspace({
               type="button"
               role="tab"
               aria-selected={activeTab === 'directory'}
-              className={`zd-disc-tab ${activeTab === 'directory' ? 'is-active' : ''}`}
+              className={`zd-disc-seg-btn ${activeTab === 'directory' ? 'is-active' : ''}`}
               onClick={() => setActiveTab('directory')}
             >
               <Database size={14} />
@@ -345,101 +409,157 @@ export default function DiscoveryWorkspace({
       </header>
 
       {activeTab === 'matchmaker' ? (
-        <>
-          {/* Command & Filter Bar */}
-          <section className="zd-disc-command zd-glass" aria-label="Discovery Prompt">
-            <form
-              className="zd-disc-prompt-row"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void runSearch();
-              }}
-            >
-              <input
-                type="text"
-                className="zd-disc-input"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                maxLength={400}
-                placeholder="Describe what you want to build or accomplish (e.g., free tool to turn a 100-page PDF into slides)..."
-              />
-              <button type="submit" className="zd-disc-submit" disabled={isRunning}>
-                {isRunning ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-                <span>{isRunning ? 'Verifying...' : 'Run 7 Agents'}</span>
-              </button>
-            </form>
+        <div className="zd-disc-stage">
+          {/* 2.1 Minimal Editorial Headline */}
+          <div className={`zd-disc-headline-wrap ${report ? 'is-compact' : ''}`}>
+            <h2 className="zd-disc-headline">
+              Find the right AI without{' '}
+              <span className="zd-disc-headline-accent">fake-free traps.</span>
+            </h2>
+          </div>
 
-            <div className="zd-disc-controls-row">
-              <div className="zd-disc-pill-group">
+          {/* 2.2 Unified Liquid Glass Command Composer */}
+          <form
+            className="zd-disc-composer"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!isRunning) void runSearch();
+            }}
+          >
+            <textarea
+              className="zd-disc-textarea"
+              rows={1}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  if (!isRunning) void runSearch();
+                }
+              }}
+              maxLength={400}
+              placeholder="Describe what you want to build or accomplish..."
+              aria-label="Describe what you want to build or accomplish"
+            />
+
+            <div className="zd-disc-toolbar">
+              <div className="zd-disc-chip-row" role="group" aria-label="Pricing and skill filters">
+                {(
+                  [
+                    ['strict_free', 'Strict Free'],
+                    ['open_source_only', 'Open Source'],
+                    ['freemium_ok', 'Freemium'],
+                  ] as const
+                ).map(([policyKey, label]) => {
+                  const active = budgetPolicy === policyKey;
+                  return (
+                    <button
+                      key={policyKey}
+                      type="button"
+                      className={`zd-disc-chip ${active ? 'is-active' : ''}`}
+                      onClick={() => setBudgetPolicy(policyKey)}
+                    >
+                      {active && <span className="zd-disc-chip-dot" aria-hidden="true" />}
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
                 <button
                   type="button"
-                  className={`zd-disc-filter-pill ${budgetPolicy === 'strict_free' ? 'is-active' : ''}`}
-                  onClick={() => setBudgetPolicy('strict_free')}
-                >
-                  Strict Free Only
-                </button>
-                <button
-                  type="button"
-                  className={`zd-disc-filter-pill ${budgetPolicy === 'open_source_only' ? 'is-active' : ''}`}
-                  onClick={() => setBudgetPolicy('open_source_only')}
-                >
-                  Open Source Only
-                </button>
-                <button
-                  type="button"
-                  className={`zd-disc-filter-pill ${budgetPolicy === 'freemium_ok' ? 'is-active' : ''}`}
-                  onClick={() => setBudgetPolicy('freemium_ok')}
-                >
-                  Include Freemium
-                </button>
-                <button
-                  type="button"
-                  className={`zd-disc-filter-pill ${beginnerOnly ? 'is-active' : ''}`}
+                  className={`zd-disc-chip ${beginnerOnly ? 'is-active' : ''}`}
                   onClick={() => setBeginnerOnly((prev) => !prev)}
                 >
-                  Beginner Friendly
+                  {beginnerOnly && <span className="zd-disc-chip-dot" aria-hidden="true" />}
+                  <span>Beginner</span>
                 </button>
               </div>
 
-              {initialRuns.length > 0 && (
-                <div className="zd-disc-pill-group">
-                  <span className="zd-disc-demo-label">Recent:</span>
-                  {initialRuns.slice(0, 2).map((run) => (
-                    <button
-                      key={run.id}
-                      type="button"
-                      className="zd-disc-filter-pill"
-                      onClick={() => void runSearch(run.query)}
-                    >
-                      {run.query.length > 36 ? `${run.query.slice(0, 36)}…` : run.query}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="zd-disc-demo-row">
-              <span className="zd-disc-demo-label">Try Demo:</span>
-              {DEMO_PROMPTS.map((demo) => (
+              <div className="zd-disc-cta-group">
+                {isRunning && (
+                  <button
+                    type="button"
+                    className="zd-disc-stop-btn"
+                    onClick={handleStopRun}
+                    aria-label="Stop 7-agent run"
+                  >
+                    <Square size={11} fill="currentColor" />
+                    <span>Stop</span>
+                  </button>
+                )}
                 <button
-                  key={demo}
-                  type="button"
-                  className="zd-disc-demo-chip"
-                  onClick={() => void runSearch(demo)}
+                  type="submit"
+                  className={`zd-disc-run-btn ${isRunning ? 'is-running' : ''}`}
+                  disabled={isRunning}
                 >
-                  {demo}
+                  {isRunning ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      <span>Running Agents...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles size={14} />
+                      <span>Run 7 Agents</span>
+                      <ArrowRight size={14} className="zd-disc-run-arrow" />
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </form>
+
+          {recentOpen && initialRuns.length > 0 && (
+            <div className="zd-disc-recent-drawer" aria-label="Recent searches">
+              <span style={{ fontSize: '0.73rem', color: '#94a3b8', fontWeight: 600 }}>
+                Recent:
+              </span>
+              {initialRuns.map((run) => (
+                <button
+                  key={run.id}
+                  type="button"
+                  className="zd-disc-chip"
+                  onClick={() => void runSearch(run.query)}
+                >
+                  <span>{run.query.length > 42 ? `${run.query.slice(0, 42)}…` : run.query}</span>
                 </button>
               ))}
             </div>
+          )}
 
-            {errorMsg && (
-              <p role="alert" style={{ color: '#fca5a5', fontSize: '0.85rem' }}>
-                {errorMsg}
-              </p>
-            )}
-          </section>
+          {errorMsg && (
+            <p role="alert" style={{ color: '#fca5a5', fontSize: '0.84rem', marginTop: 10 }}>
+              {errorMsg}
+            </p>
+          )}
 
-          {/* 7-Agent Mission Control Strip */}
+          {/* 2.3 Symmetrical 3-Column Quick-Starter Cards */}
+          <div className="zd-disc-starter-grid" aria-label="Quick-start discovery prompts">
+            {STARTER_CARDS.map((card) => (
+              <button
+                key={card.title}
+                type="button"
+                className="zd-disc-starter"
+                onClick={() => void runSearch(card.prompt)}
+              >
+                <span className={`zd-disc-starter-icon zd-disc-starter-icon--${card.tone}`}>
+                  {card.icon === 'pdf' && <FileText size={16} />}
+                  {card.icon === 'code' && <Terminal size={16} />}
+                  {card.icon === 'mic' && <Mic size={16} />}
+                </span>
+                <span className="zd-disc-starter-text">
+                  <span className="zd-disc-starter-title" style={{ display: 'block' }}>
+                    {card.title}
+                  </span>
+                  <span className="zd-disc-starter-sub" style={{ display: 'block' }}>
+                    {card.subtitle}
+                  </span>
+                </span>
+                <ArrowUpRight size={15} className="zd-disc-starter-arrow" />
+              </button>
+            ))}
+          </div>
+
+          {/* 3. Connected 7-Agent Orbital Pipeline Rail */}
           <MissionControlStrip
             nodes={nodes}
             isRunning={isRunning}
@@ -448,7 +568,7 @@ export default function DiscoveryWorkspace({
             trace={report?.agentTrace}
           />
 
-          {/* Grounded 7-Part Verdict */}
+          {/* 4. Grounded 7-Part Verdict */}
           {report && (
             <VerdictPanel
               report={report}
@@ -458,7 +578,7 @@ export default function DiscoveryWorkspace({
               onSaveToVault={() => void handleSaveToVault()}
             />
           )}
-        </>
+        </div>
       ) : (
         <VerifiedDirectory
           items={initialCatalog}

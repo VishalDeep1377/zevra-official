@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type MouseEvent } from 'react';
 import { Bookmark, ExternalLink, Search } from 'lucide-react';
 import type { DiscoveryCatalogItem, PricingTier } from '../types';
 
@@ -11,12 +11,18 @@ function tierLabel(tier: PricingTier): string {
     case 'open_source':
       return 'OPEN SOURCE';
     case 'freemium':
-      return 'FREEMIUM';
+      return 'FREEMIUM · LIMITED';
     case 'free_trial_only':
-      return 'TRIAL ONLY';
+      return 'TRIAL ONLY · EXCLUDED';
     case 'paid_only':
       return 'PAID ONLY';
   }
+}
+
+function handleSpotlightMove(e: MouseEvent<HTMLElement>) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
 }
 
 interface VerifiedDirectoryProps {
@@ -52,45 +58,42 @@ export default function VerifiedDirectory({
 
   return (
     <div className="zd-disc-verdict">
-      <section className="zd-disc-command zd-glass" aria-label="Directory Filters">
-        <div className="zd-disc-prompt-row">
-          <div style={{ position: 'relative', flex: '1 1 auto', display: 'flex' }}>
-            <Search
-              size={16}
-              style={{
-                position: 'absolute',
-                left: 14,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                color: '#94a3b8',
-              }}
-            />
-            <input
-              type="search"
-              className="zd-disc-input"
-              style={{ paddingLeft: 38 }}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search verified AI tools, open-weight models, or categories..."
-            />
-          </div>
+      <section className="zd-disc-composer" aria-label="Directory Filters">
+        <div className="zd-disc-dir-search">
+          <Search
+            size={16}
+            style={{
+              position: 'absolute',
+              left: 16,
+              color: '#94a3b8',
+              pointerEvents: 'none',
+            }}
+          />
+          <input
+            type="search"
+            className="zd-disc-dir-input"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search verified AI tools, open-weight models, or categories..."
+          />
         </div>
 
-        <div className="zd-disc-controls-row">
-          <div className="zd-disc-pill-group">
+        <div className="zd-disc-toolbar">
+          <div className="zd-disc-chip-row">
             {(['all', 'tool', 'model'] as const).map((t) => (
               <button
                 key={t}
                 type="button"
-                className={`zd-disc-filter-pill ${typeFilter === t ? 'is-active' : ''}`}
+                className={`zd-disc-chip ${typeFilter === t ? 'is-active' : ''}`}
                 onClick={() => setTypeFilter(t)}
               >
-                {t === 'all' ? 'All Types' : t === 'tool' ? 'Tools' : 'Models'}
+                {typeFilter === t && <span className="zd-disc-chip-dot" aria-hidden="true" />}
+                <span>{t === 'all' ? 'All Types' : t === 'tool' ? 'Tools' : 'Models'}</span>
               </button>
             ))}
           </div>
 
-          <div className="zd-disc-pill-group">
+          <div className="zd-disc-chip-row">
             {(
               [
                 ['all', 'All Tiers'],
@@ -104,10 +107,11 @@ export default function VerifiedDirectory({
               <button
                 key={key}
                 type="button"
-                className={`zd-disc-filter-pill ${tierFilter === key ? 'is-active' : ''}`}
+                className={`zd-disc-chip ${tierFilter === key ? 'is-active' : ''}`}
                 onClick={() => setTierFilter(key)}
               >
-                {label}
+                {tierFilter === key && <span className="zd-disc-chip-dot" aria-hidden="true" />}
+                <span>{label}</span>
               </button>
             ))}
           </div>
@@ -115,10 +119,15 @@ export default function VerifiedDirectory({
       </section>
 
       <div className="zd-disc-cards-grid">
-        {filtered.map((item) => {
+        {filtered.map((item, idx) => {
           const isSaved = bookmarkedSlugs.has(item.slug);
           return (
-            <article key={item.slug} className="zd-disc-card zd-glass">
+            <article
+              key={item.slug}
+              className="zd-disc-card zd-glass zd-disc-spotlight zd-disc-animate-in"
+              style={{ animationDelay: `${Math.min(idx, 12) * 35}ms` }}
+              onMouseMove={handleSpotlightMove}
+            >
               <div className="zd-disc-card-head">
                 <div>
                   <h3 className="zd-disc-card-title">{item.name}</h3>

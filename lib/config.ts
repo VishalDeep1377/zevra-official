@@ -43,4 +43,6 @@ export const memberGalleryImages = [
   { src: "/images/members/image-17.jpg", alt: "ZEVRA Member 17" },
   { src: "/images/members/image-18.jpg", alt: "ZEVRA Member 18" },
   { src: "/images/members/image-19.jpg", alt: "ZEVRA Member 19" },
+  { src: "/images/members/image-20.jpg", alt: "ZEVRA Member 20" },
+  { src: "/images/members/image-21.jpg", alt: "ZEVRA Member 21" },
 ];
