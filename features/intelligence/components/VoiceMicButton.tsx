@@ -111,18 +111,47 @@ export default function VoiceMicButton({ onTranscript, onError }: VoiceMicButton
     // Explicitly request mic permission via getUserMedia first so mobile PWAs
     // trigger the native OS/browser permission prompt reliably.
     if (navigator.mediaDevices?.getUserMedia) {
+      let permState: PermissionState | 'unknown' = 'unknown';
+      try {
+        if (navigator.permissions?.query) {
+          const status = await navigator.permissions.query({
+            name: 'microphone' as PermissionName,
+          });
+          permState = status.state;
+        }
+      } catch {
+        // Safari/some WebViews do not support querying microphone permission
+      }
+
+      if (permState === 'denied') {
+        onError?.(
+          'Microphone is set to "Block" for this site. Tap the lock/tune icon in your address bar (or App Info → Permissions on mobile PWA) and set Microphone to Allow, then reload.'
+        );
+        return;
+      }
+
       try {
         const probeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         probeStream.getTracks().forEach((t) => t.stop());
       } catch (err) {
-        const name = err instanceof Error ? err.name : '';
+        const name = err instanceof Error ? err.name : 'UnknownError';
         if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
           onError?.('No microphone detected on this device.');
-        } else {
-          onError?.(
-            'Microphone permission is blocked. Allow Microphone in your browser or app settings and try again.'
-          );
+          return;
         }
+        if (name === 'NotReadableError' || name === 'TrackStartError') {
+          onError?.(
+            'Your microphone is currently in use by another app or disabled in Windows/OS Sound settings.'
+          );
+          return;
+        }
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+          onError?.(
+            'Microphone access was denied by the browser or OS. Check site permissions (lock icon) and Windows/Phone Privacy → Microphone.'
+          );
+          return;
+        }
+        onError?.(`Microphone error (${name}). Check browser/OS microphone settings.`);
         return;
       }
     }
