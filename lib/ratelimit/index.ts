@@ -17,7 +17,12 @@ export type RateLimitTier =
   | 'settingsMutation'
   | 'settingsSensitive'
   | 'settingsExport'
-  | 'settingsDelete';
+  | 'settingsDelete'
+  | 'notificationsRead'
+  | 'notificationsMutation'
+  | 'notificationsPrefs'
+  | 'notificationsTest'
+  | 'adminAnnouncements';
 
 export interface RateLimitResult {
   success: boolean;
@@ -30,7 +35,7 @@ export interface RateLimitResult {
 interface TierConfig {
   requests: number;
   windowMs: number;
-  windowLabel: '1 m' | '10 m' | '15 m' | '30 m' | '60 m';
+  windowLabel: '1 m' | '5 m' | '10 m' | '15 m' | '30 m' | '60 m';
   prefix: string;
 }
 
@@ -124,6 +129,36 @@ const TIER_CONFIGS: Record<RateLimitTier, TierConfig> = {
     windowMs: 30 * 60 * 1000,
     windowLabel: '30 m',
     prefix: 'rl:settings:delete',
+  },
+  notificationsRead: {
+    requests: 120,
+    windowMs: 60 * 1000,
+    windowLabel: '1 m',
+    prefix: 'rl:notif:read',
+  },
+  notificationsMutation: {
+    requests: 30,
+    windowMs: 5 * 60 * 1000,
+    windowLabel: '5 m',
+    prefix: 'rl:notif:mut',
+  },
+  notificationsPrefs: {
+    requests: 20,
+    windowMs: 10 * 60 * 1000,
+    windowLabel: '10 m',
+    prefix: 'rl:notif:prefs',
+  },
+  notificationsTest: {
+    requests: 3,
+    windowMs: 10 * 60 * 1000,
+    windowLabel: '10 m',
+    prefix: 'rl:notif:test',
+  },
+  adminAnnouncements: {
+    requests: 5,
+    windowMs: 10 * 60 * 1000,
+    windowLabel: '10 m',
+    prefix: 'rl:admin:announce',
   },
 };
 

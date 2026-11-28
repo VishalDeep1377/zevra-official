@@ -1,4 +1,4 @@
-export type SettingsTab = 'profile' | 'integrations' | 'privacy';
+export type SettingsTab = 'profile' | 'integrations' | 'privacy' | 'notifications';
 
 export type LoginActivityEventType =
   | 'sign_in'
