@@ -2,11 +2,11 @@
 
 import { usePathname } from 'next/navigation';
 import {
-  Bell,
   ChevronRight,
   Menu,
   Search,
 } from 'lucide-react';
+import NotificationBell from '@/features/notifications/NotificationBell';
 import AccountMenu from '@/features/settings/AccountMenu';
 import { PILLARS } from '@/lib/pillars/registry';
 import type { DashboardProfile, DashboardWorkspace } from './types';
@@ -78,16 +78,7 @@ export default function TopBar({
           <span>{workspace.name}</span>
         </span>
 
-        <button
-          type="button"
-          className="zd-icon-btn zd-notif-btn"
-          aria-label="Open command search & updates"
-          title="Quick Search & Updates (⌘K)"
-          onClick={onOpenCommand}
-        >
-          <Bell size={15} />
-          <span className="zd-notif-dot" aria-hidden="true" />
-        </button>
+        <NotificationBell />
 
         <AccountMenu
           profile={profile}

@@ -41,7 +41,9 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
 
   const rawTab = resolvedParams?.tab;
   const initialTab: SettingsTab =
-    rawTab === 'integrations' || rawTab === 'privacy' ? rawTab : 'profile';
+    rawTab === 'integrations' || rawTab === 'privacy' || rawTab === 'notifications'
+      ? rawTab
+      : 'profile';
 
   const initialProfile: SettingsInitialProfile = {
     full_name: profile.full_name,

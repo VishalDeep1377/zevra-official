@@ -3,9 +3,10 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ExternalLink, Link2, Lock, ShieldCheck } from 'lucide-react';
+import { Bell, ExternalLink, Link2, Lock, ShieldCheck } from 'lucide-react';
 import type { SettingsTab } from '../types';
 import { ConnectedAppsTab } from './ConnectedAppsTab';
+import { NotificationsTab } from './NotificationsTab';
 import { PrivacyDataTab } from './PrivacyDataTab';
 import {
   ProfileSecurityTab,
@@ -18,10 +19,11 @@ interface SettingsHubProps {
   initialTab: SettingsTab;
 }
 
-const TABS: { id: SettingsTab; label: string; Icon: typeof ShieldCheck }[] = [
-  { id: 'profile', label: 'Profile & Security', Icon: ShieldCheck },
-  { id: 'integrations', label: 'Connected Apps', Icon: Link2 },
-  { id: 'privacy', label: 'Privacy & Data', Icon: Lock },
+const TABS: { id: SettingsTab; label: string; shortLabel: string; Icon: typeof ShieldCheck }[] = [
+  { id: 'profile', label: 'Profile & Security', shortLabel: 'Security', Icon: ShieldCheck },
+  { id: 'integrations', label: 'Connected Apps', shortLabel: 'Apps', Icon: Link2 },
+  { id: 'privacy', label: 'Privacy & Data', shortLabel: 'Privacy', Icon: Lock },
+  { id: 'notifications', label: 'Notifications', shortLabel: 'Alerts', Icon: Bell },
 ];
 
 export function SettingsHub({ initialProfile, initialTab }: SettingsHubProps) {
@@ -32,7 +34,12 @@ export function SettingsHub({ initialProfile, initialTab }: SettingsHubProps) {
 
   useEffect(() => {
     const param = searchParams.get('tab');
-    if (param === 'profile' || param === 'integrations' || param === 'privacy') {
+    if (
+      param === 'profile' ||
+      param === 'integrations' ||
+      param === 'privacy' ||
+      param === 'notifications'
+    ) {
       setActiveTab(param);
     }
   }, [searchParams]);
@@ -83,31 +90,34 @@ export function SettingsHub({ initialProfile, initialTab }: SettingsHubProps) {
         </Link>
       </header>
 
-      <div className="zd-set-tabs" role="tablist" aria-label="Settings sections">
-        <div
-          className={`zd-set-tab-thumb is-${activeTab}`}
-          aria-hidden="true"
-        />
-        {TABS.map(({ id, label, Icon }, idx) => {
-          const selected = activeTab === id;
-          return (
-            <button
-              key={id}
-              id={`zd-set-tab-${id}`}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              aria-controls={`zd-set-panel-${id}`}
-              tabIndex={selected ? 0 : -1}
-              className="zd-set-tab-btn"
-              onClick={() => selectTab(id)}
-              onKeyDown={(e) => handleTabKeyDown(e, idx)}
-            >
-              <Icon size={14} aria-hidden="true" />
-              <span>{label}</span>
-            </button>
-          );
-        })}
+      <div className="zd-set-tabs-scroll">
+        <div className="zd-set-tabs" role="tablist" aria-label="Settings sections">
+          <div
+            className={`zd-set-tab-thumb is-${activeTab}`}
+            aria-hidden="true"
+          />
+          {TABS.map(({ id, label, shortLabel, Icon }, idx) => {
+            const selected = activeTab === id;
+            return (
+              <button
+                key={id}
+                id={`zd-set-tab-${id}`}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls={`zd-set-panel-${id}`}
+                tabIndex={selected ? 0 : -1}
+                className="zd-set-tab-btn"
+                onClick={() => selectTab(id)}
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
+              >
+                <Icon size={14} aria-hidden="true" />
+                <span className="zd-set-tab-label-full">{label}</span>
+                <span className="zd-set-tab-label-short">{shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div
@@ -119,6 +129,8 @@ export function SettingsHub({ initialProfile, initialTab }: SettingsHubProps) {
           <ProfileSecurityTab initialProfile={initialProfile} onToast={showToast} />
         ) : activeTab === 'integrations' ? (
           <ConnectedAppsTab onToast={showToast} />
+        ) : activeTab === 'notifications' ? (
+          <NotificationsTab onToast={showToast} />
         ) : (
           <PrivacyDataTab
             onToast={showToast}

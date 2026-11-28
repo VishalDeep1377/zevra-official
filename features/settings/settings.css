@@ -26,6 +26,7 @@
 
 /* Header */
 .zd-set-header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -65,18 +66,30 @@
   color: rgba(186, 198, 222, 0.82);
 }
 
-/* 3-Column Segmented Tab Bar */
+/* 4-Column Segmented Tab Bar */
+.zd-set-tabs-scroll {
+  width: 100%;
+  max-width: 780px;
+  flex-shrink: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.zd-set-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 .zd-set-tabs {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   padding: 4px;
   border-radius: 999px;
   background: rgba(7, 11, 22, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
   width: 100%;
-  max-width: 640px;
 }
 
 .zd-set-tab-thumb {
@@ -84,7 +97,7 @@
   top: 4px;
   bottom: 4px;
   left: 4px;
-  width: calc((100% - 8px) / 3);
+  width: calc((100% - 8px) / 4);
   border-radius: 999px;
   background: linear-gradient(
     145deg,
@@ -104,6 +117,14 @@
 
 .zd-set-tab-thumb.is-privacy {
   transform: translateX(200%);
+}
+
+.zd-set-tab-thumb.is-notifications {
+  transform: translateX(300%);
+}
+
+.zd-set-tab-label-short {
+  display: none;
 }
 
 .zd-set-tab-btn {
@@ -875,12 +896,27 @@
 
   .zd-set-tab-btn {
     font-size: 0.72rem;
-    padding: 8px 4px;
-    gap: 4px;
+    padding: 8px 6px;
+    gap: 5px;
   }
 
-  .zd-set-tab-btn svg {
+  .zd-set-tab-label-full {
     display: none;
+  }
+
+  .zd-set-tab-label-short {
+    display: inline;
+  }
+
+  .zd-set-switch-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    margin-bottom: 10px;
   }
 
   .zd-set-toast {
@@ -903,11 +939,103 @@
   }
 }
 
+/* Notifications Settings Tab */
+.zd-set-notif-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(243, 214, 155, 0.3);
+  background: rgba(243, 214, 155, 0.08);
+  color: #fef3c7;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.zd-set-notif-banner p {
+  margin: 0;
+}
+
+.zd-set-notif-banner-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #f3d69b;
+}
+
+.zd-set-switch-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.zd-set-switch-state-text {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(203, 213, 225, 0.72);
+  min-width: 24px;
+  text-align: right;
+}
+
+.zd-set-switch:focus-visible {
+  outline: 2px solid rgba(243, 214, 155, 0.8);
+  outline-offset: 2px;
+}
+
+.zd-set-switch-row.is-muted {
+  opacity: 0.6;
+}
+
+.zd-set-notif-lock-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  color: rgba(243, 214, 155, 0.88);
+}
+
+.zd-set-notif-muted-note {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  color: rgba(203, 213, 225, 0.72);
+  font-style: italic;
+}
+
+.zd-set-notif-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 214, 155, 0.38);
+  background: rgba(243, 214, 155, 0.1);
+  color: #fef3c7;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.zd-set-btn-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.zd-set-alert--info {
+  border-color: rgba(147, 197, 253, 0.35);
+  background: rgba(59, 130, 246, 0.12);
+  color: #dbeafe;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .zd-set-tab-thumb,
   .zd-set-btn-gold,
   .zd-set-btn-glass,
   .zd-set-btn-danger,
+  .zd-set-switch,
+  .zd-set-switch-knob,
   .zd-set-skeleton {
     transition: none !important;
     animation: none !important;
