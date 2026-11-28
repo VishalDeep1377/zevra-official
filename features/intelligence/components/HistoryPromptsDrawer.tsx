@@ -9,6 +9,7 @@ import type {
 
 interface HistoryPromptsDrawerProps {
   open: boolean;
+  embedded?: boolean;
   onClose: () => void;
   threads: IntelligenceThread[];
   activeThreadId: string | null;
@@ -23,6 +24,7 @@ interface HistoryPromptsDrawerProps {
 
 export default function HistoryPromptsDrawer({
   open,
+  embedded = false,
   onClose,
   threads,
   activeThreadId,
@@ -53,15 +55,11 @@ export default function HistoryPromptsDrawer({
     );
   }, [prompts, search]);
 
-  if (!open) return null;
+  if (!open && !embedded) return null;
 
-  return (
-    <div className="zd-intel-drawer-backdrop" onClick={onClose}>
-      <aside
-        className="zd-intel-drawer zd-intel-glass"
-        onClick={(e) => e.stopPropagation()}
-        aria-label="Chat History and Prompt Library"
-      >
+  const innerContent = (
+    <>
+      {!embedded && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <strong style={{ fontSize: '0.98rem', color: '#f8fafc' }}>
             Chat History &amp; Prompts
@@ -75,8 +73,9 @@ export default function HistoryPromptsDrawer({
             <X size={14} />
           </button>
         </div>
+      )}
 
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <button
             type="button"
             className={`zd-intel-pill-btn ${tab === 'chats' ? 'is-active' : ''}`}
@@ -249,6 +248,21 @@ export default function HistoryPromptsDrawer({
             )}
           </div>
         )}
+    </>
+  );
+
+  if (embedded) {
+    return <div className="zd-intel-embedded-history">{innerContent}</div>;
+  }
+
+  return (
+    <div className="zd-intel-drawer-backdrop" onClick={onClose}>
+      <aside
+        className="zd-intel-drawer zd-intel-glass"
+        onClick={(e) => e.stopPropagation()}
+        aria-label="Chat History and Prompt Library"
+      >
+        {innerContent}
       </aside>
     </div>
   );

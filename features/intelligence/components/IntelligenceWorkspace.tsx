@@ -15,6 +15,8 @@ import {
   Layers,
   ListTodo,
   Loader2,
+  Maximize2,
+  Minimize2,
   PanelRightClose,
   PanelRightOpen,
   Paperclip,
@@ -104,8 +106,10 @@ export default function IntelligenceWorkspace({
 }: IntelligenceWorkspaceProps) {
   const [quota, setQuota] = useState<UserTokenQuota>(initialQuota);
   const [activeView, setActiveView] = useState<'chat' | 'compare' | 'tasks'>('chat');
-  const [inspectorOpen, setInspectorOpen] = useState(true);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarTab, setSidebarTab] = useState<'context' | 'history'>('context');
+  const [plusMenuOpen, setPlusMenuOpen] = useState(false);
+  const plusMenuRef = useRef<HTMLDivElement>(null);
 
   const [threads, setThreads] = useState<IntelligenceThread[]>(initialThreads);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
@@ -113,6 +117,7 @@ export default function IntelligenceWorkspace({
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const [feedbackByMsgId, setFeedbackByMsgId] = useState<Record<string, 'up' | 'down'>>({});
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
+  const [composerExpanded, setComposerExpanded] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const streamRef = useRef<HTMLDivElement>(null);
 
@@ -165,6 +170,39 @@ export default function IntelligenceWorkspace({
   const streamEndRef = useRef<HTMLDivElement | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
   const imgInputRef = useRef<HTMLInputElement | null>(null);
+
+  const syncTextareaHeight = (el: HTMLTextAreaElement | null, expanded: boolean) => {
+    if (!el) return;
+    el.style.height = 'auto';
+    const maxPx = expanded
+      ? Math.max(280, Math.round((typeof window !== 'undefined' ? window.innerHeight : 800) * 0.5))
+      : 240;
+    el.style.height = `${Math.min(el.scrollHeight, maxPx)}px`;
+  };
+
+  useEffect(() => {
+    syncTextareaHeight(textareaRef.current, composerExpanded);
+  }, [promptInput, composerExpanded]);
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPlusMenuOpen(false);
+        setSidebarOpen(false);
+      }
+    };
+    const handleClickOutside = (e: MouseEvent) => {
+      if (plusMenuRef.current && !plusMenuRef.current.contains(e.target as Node)) {
+        setPlusMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -760,39 +798,20 @@ export default function IntelligenceWorkspace({
 
           <button
             type="button"
-            className="zd-intel-pill-btn"
-            onClick={handleNewThread}
-            title="Start a new chat"
+            className="zd-intel-sidebar-trigger"
+            onClick={() => setSidebarOpen((p) => !p)}
+            title={sidebarOpen ? 'Close workspace sidebar' : 'Open Context & History'}
+            aria-label={sidebarOpen ? 'Close workspace sidebar' : 'Open Context & History'}
+            aria-expanded={sidebarOpen}
           >
-            <Plus size={13} />
-            <span>New Chat</span>
-          </button>
-
-          <button
-            type="button"
-            className="zd-intel-pill-btn"
-            onClick={() => setDrawerOpen(true)}
-          >
-            <History size={13} />
-            <span>History ({threads.length})</span>
-          </button>
-
-          <button
-            type="button"
-            className="zd-intel-pill-btn zd-intel-context-btn"
-            onClick={() => setInspectorOpen((p) => !p)}
-            title={inspectorOpen ? 'Hide Context Panel' : 'Show Context Panel'}
-            aria-label={inspectorOpen ? 'Hide Context Panel' : 'Show Context Panel'}
-          >
-            {inspectorOpen ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
-            <span>Context</span>
+            {sidebarOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
           </button>
         </div>
       </header>
 
-      {/* 2. Main 2-Pane Spatial Cockpit */}
+      {/* 2. Full-Width Spatial Cockpit */}
       {activeView === 'chat' && (
-        <div className={`zd-intel-main-grid ${inspectorOpen ? '' : 'is-collapsed'}`}>
+        <div className="zd-intel-main-grid">
           <section className="zd-intel-stage" aria-label="Command Chat Stage">
             <div
               ref={streamRef}
@@ -1150,9 +1169,10 @@ export default function IntelligenceWorkspace({
 
             {/* Anchored Unified Liquid Glass Composer */}
             <form
-              className="zd-intel-composer zd-intel-glass"
+              className={`zd-intel-composer zd-intel-glass${composerExpanded ? ' is-expanded' : ''}`}
               onSubmit={(e) => {
                 e.preventDefault();
+                setComposerExpanded(false);
                 void sendPrompt();
               }}
             >
@@ -1191,23 +1211,43 @@ export default function IntelligenceWorkspace({
                 </div>
               )}
 
-              <textarea
-                ref={textareaRef}
-                className="zd-intel-textarea"
-                rows={1}
-                value={promptInput}
-                onChange={(e) => setPromptInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    void sendPrompt();
-                  }
-                }}
-                placeholder="Ask ZEVRA, attach a PDF/image, or generate docs & slides..."
-              />
+              <div className="zd-intel-textarea-wrap">
+                <textarea
+                  ref={textareaRef}
+                  className="zd-intel-textarea"
+                  rows={1}
+                  value={promptInput}
+                  onChange={(e) => {
+                    setPromptInput(e.target.value);
+                    syncTextareaHeight(e.currentTarget, composerExpanded);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      setComposerExpanded(false);
+                      void sendPrompt();
+                    }
+                  }}
+                  placeholder="Ask ZEVRA"
+                />
+                {(promptInput.length > 50 || composerExpanded) && (
+                  <button
+                    type="button"
+                    className="zd-intel-expand-btn"
+                    onClick={() => {
+                      setComposerExpanded((p) => !p);
+                      textareaRef.current?.focus();
+                    }}
+                    aria-label={composerExpanded ? 'Collapse prompt box' : 'Expand prompt box'}
+                    title={composerExpanded ? 'Collapse' : 'Expand'}
+                  >
+                    {composerExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                  </button>
+                )}
+              </div>
 
               <div className="zd-intel-composer-bar">
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                <div className="zd-intel-composer-left">
                   <input
                     ref={pdfInputRef}
                     type="file"
@@ -1219,17 +1259,6 @@ export default function IntelligenceWorkspace({
                       e.target.value = '';
                     }}
                   />
-                  <button
-                    type="button"
-                    className="zd-intel-pill-btn"
-                    onClick={() => pdfInputRef.current?.click()}
-                    disabled={uploadingDoc}
-                    title="Upload PDF (Max 4 MB)"
-                  >
-                    {uploadingDoc ? <Loader2 size={12} className="animate-spin" /> : <Paperclip size={12} />}
-                    <span>PDF</span>
-                  </button>
-
                   <input
                     ref={imgInputRef}
                     type="file"
@@ -1241,45 +1270,140 @@ export default function IntelligenceWorkspace({
                       e.target.value = '';
                     }}
                   />
-                  <button
-                    type="button"
-                    className="zd-intel-pill-btn"
-                    onClick={() => imgInputRef.current?.click()}
-                    title="Attach Image (Max 3.5 MB)"
-                  >
-                    <ImageIcon size={12} />
-                    <span>Image</span>
-                  </button>
 
-                  <button
-                    type="button"
-                    className={`zd-intel-pill-btn ${webSearchEnabled ? 'is-active' : ''}`}
-                    onClick={() => setWebSearchEnabled((p) => !p)}
-                  >
-                    <Globe size={12} />
-                    <span>Web {webSearchEnabled ? 'ON' : 'OFF'}</span>
-                  </button>
+                  <div ref={plusMenuRef} className="zd-intel-plus-wrap">
+                    <button
+                      type="button"
+                      className={`zd-intel-plus-btn${plusMenuOpen ? ' is-open' : ''}`}
+                      onClick={() => setPlusMenuOpen((p) => !p)}
+                      aria-expanded={plusMenuOpen}
+                      aria-label="Open chat tools and attachments"
+                      title="Tools & Attachments"
+                    >
+                      <Plus size={16} />
+                    </button>
 
-                  <button
-                    type="button"
-                    className={`zd-intel-pill-btn ${memoryEnabled ? 'is-active' : ''}`}
-                    onClick={() => setMemoryEnabled((p) => !p)}
-                  >
-                    <span>Memory {memoryEnabled ? 'ON' : 'OFF'}</span>
-                  </button>
+                    {plusMenuOpen && (
+                      <div className="zd-intel-plus-menu zd-intel-glass" role="menu">
+                        <button
+                          type="button"
+                          className="zd-intel-plus-item"
+                          onClick={() => {
+                            handleNewThread();
+                            setPlusMenuOpen(false);
+                          }}
+                        >
+                          <Plus size={15} color="#f3d69b" />
+                          <span>New Chat</span>
+                        </button>
 
-                  <select
-                    className="zd-intel-select"
-                    value={generateArtifact}
-                    onChange={(e) =>
-                      setGenerateArtifact(e.target.value as 'none' | 'document' | 'presentation')
-                    }
-                    aria-label="Output format"
-                  >
-                    <option value="none">Chat Reply</option>
-                    <option value="document">Generate Doc</option>
-                    <option value="presentation">Generate Slides</option>
-                  </select>
+                        <button
+                          type="button"
+                          className="zd-intel-plus-item"
+                          disabled={uploadingDoc}
+                          onClick={() => {
+                            setPlusMenuOpen(false);
+                            pdfInputRef.current?.click();
+                          }}
+                        >
+                          {uploadingDoc ? (
+                            <Loader2 size={15} className="animate-spin" />
+                          ) : (
+                            <Paperclip size={15} color="#fde68a" />
+                          )}
+                          <span>Upload PDF (Max 4 MB)</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="zd-intel-plus-item"
+                          onClick={() => {
+                            setPlusMenuOpen(false);
+                            imgInputRef.current?.click();
+                          }}
+                        >
+                          <ImageIcon size={15} color="#7dd3fc" />
+                          <span>Upload Image</span>
+                        </button>
+
+                        <div className="zd-intel-plus-sep" />
+
+                        <button
+                          type="button"
+                          className="zd-intel-plus-item"
+                          onClick={() => setWebSearchEnabled((p) => !p)}
+                        >
+                          <Globe size={15} color={webSearchEnabled ? '#6ee7b7' : '#94a3b8'} />
+                          <span style={{ flex: 1 }}>Web Search</span>
+                          <span className={`zd-intel-plus-tag${webSearchEnabled ? ' is-on' : ''}`}>
+                            {webSearchEnabled ? 'ON' : 'OFF'}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="zd-intel-plus-item"
+                          onClick={() => setMemoryEnabled((p) => !p)}
+                        >
+                          <Sparkles size={15} color={memoryEnabled ? '#f3d69b' : '#94a3b8'} />
+                          <span style={{ flex: 1 }}>Memory</span>
+                          <span className={`zd-intel-plus-tag${memoryEnabled ? ' is-on' : ''}`}>
+                            {memoryEnabled ? 'ON' : 'OFF'}
+                          </span>
+                        </button>
+
+                        <div className="zd-intel-plus-sep" />
+
+                        <div className="zd-intel-plus-format">
+                          <span className="zd-intel-plus-format-label">Reply Format</span>
+                          <div className="zd-intel-plus-format-pills">
+                            {(
+                              [
+                                { id: 'none', label: 'Chat' },
+                                { id: 'document', label: 'Doc' },
+                                { id: 'presentation', label: 'Slides' },
+                              ] as const
+                            ).map((fmt) => (
+                              <button
+                                key={fmt.id}
+                                type="button"
+                                className={`zd-intel-mini-btn${
+                                  generateArtifact === fmt.id ? ' is-liked' : ''
+                                }`}
+                                onClick={() => setGenerateArtifact(fmt.id)}
+                              >
+                                {fmt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {webSearchEnabled && (
+                    <button
+                      type="button"
+                      className="zd-intel-pill-btn is-active"
+                      onClick={() => setWebSearchEnabled(false)}
+                      title="Disable Web Search"
+                    >
+                      <Globe size={12} />
+                      <span>Web ON ×</span>
+                    </button>
+                  )}
+
+                  {generateArtifact !== 'none' && (
+                    <button
+                      type="button"
+                      className="zd-intel-pill-btn is-active"
+                      onClick={() => setGenerateArtifact('none')}
+                      title="Reset to Chat Reply"
+                    >
+                      <FileText size={12} />
+                      <span>{generateArtifact === 'document' ? 'Doc' : 'Slides'} ×</span>
+                    </button>
+                  )}
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1312,42 +1436,6 @@ export default function IntelligenceWorkspace({
               </div>
             </form>
           </section>
-
-          {inspectorOpen && (
-            <ContextInspector
-              documents={documents}
-              selectedDocIds={selectedDocIds}
-              onToggleDoc={(docId) =>
-                setSelectedDocIds((prev) => {
-                  const next = new Set(prev);
-                  if (next.has(docId)) next.delete(docId);
-                  else next.add(docId);
-                  return next;
-                })
-              }
-              onAttachDoc={handleAttachDoc}
-              onDeleteDoc={(docId) => void handleDeleteDoc(docId)}
-              imageAttachmentName={imageAttachment?.name ?? null}
-              memoryEnabled={memoryEnabled}
-              onToggleMemoryEnabled={() => setMemoryEnabled((p) => !p)}
-              memories={memories}
-              onAddMemory={(fact) => void handleAddMemory(fact)}
-              onToggleMemoryFact={(m) => void handleToggleMemoryFact(m)}
-              onDeleteMemory={(id) => void handleDeleteMemory(id)}
-              onLearnFromPdf={() => void handleLearnFromPdf()}
-              learningFromPdf={learningFromPdf}
-              webSearchEnabled={webSearchEnabled}
-              onToggleWebSearch={() => setWebSearchEnabled((p) => !p)}
-              activePlan={activePlan}
-              onExecuteNextTaskStep={() => setActiveView('tasks')}
-              onOpenPlannerTab={() => setActiveView('tasks')}
-              hasMessages={messages.length > 0}
-              vaultSaved={vaultSaved}
-              onSaveChatToVault={() => void handleSaveChatToVault()}
-              onExportChatMd={handleExportChatMd}
-              quota={quota}
-            />
-          )}
         </div>
       )}
 
@@ -1408,19 +1496,121 @@ export default function IntelligenceWorkspace({
         />
       )}
 
-      <HistoryPromptsDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        threads={threads}
-        activeThreadId={activeThreadId}
-        onSelectThread={(t) => void loadThread(t)}
-        onNewThread={handleNewThread}
-        onDeleteThread={(id) => void handleDeleteThread(id)}
-        prompts={prompts}
-        onUsePrompt={(text) => setPromptInput(text)}
-        onTogglePinPrompt={(p) => void handleTogglePinPrompt(p)}
-        onDeletePrompt={(id) => void handleDeletePrompt(id)}
-      />
+      {/* Smooth Unified Slide-Over Sidebar (Context + History) */}
+      <div
+        className={`zd-intel-slideover-backdrop${sidebarOpen ? ' is-open' : ''}`}
+        onClick={() => setSidebarOpen(false)}
+        aria-hidden={!sidebarOpen}
+      >
+        <aside
+          className={`zd-intel-slideover zd-intel-glass${sidebarOpen ? ' is-open' : ''}`}
+          onClick={(e) => e.stopPropagation()}
+          aria-label="Workspace Context and History Sidebar"
+        >
+          <div className="zd-intel-slideover-head">
+            <div className="zd-intel-slideover-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sidebarTab === 'context'}
+                className={`zd-intel-pill-btn${sidebarTab === 'context' ? ' is-active' : ''}`}
+                onClick={() => setSidebarTab('context')}
+              >
+                <Sparkles size={13} />
+                <span>Context</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sidebarTab === 'history'}
+                className={`zd-intel-pill-btn${sidebarTab === 'history' ? ' is-active' : ''}`}
+                onClick={() => setSidebarTab('history')}
+              >
+                <History size={13} />
+                <span>History ({threads.length})</span>
+              </button>
+            </div>
+            <button
+              type="button"
+              className="zd-intel-mini-btn"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Close sidebar"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div className="zd-intel-slideover-body">
+            {sidebarTab === 'context' ? (
+              <ContextInspector
+                documents={documents}
+                selectedDocIds={selectedDocIds}
+                onToggleDoc={(docId) =>
+                  setSelectedDocIds((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(docId)) next.delete(docId);
+                    else next.add(docId);
+                    return next;
+                  })
+                }
+                onAttachDoc={handleAttachDoc}
+                onDeleteDoc={(docId) => void handleDeleteDoc(docId)}
+                imageAttachmentName={imageAttachment?.name ?? null}
+                memoryEnabled={memoryEnabled}
+                onToggleMemoryEnabled={() => setMemoryEnabled((p) => !p)}
+                memories={memories}
+                onAddMemory={(fact) => void handleAddMemory(fact)}
+                onToggleMemoryFact={(m) => void handleToggleMemoryFact(m)}
+                onDeleteMemory={(id) => void handleDeleteMemory(id)}
+                onLearnFromPdf={() => void handleLearnFromPdf()}
+                learningFromPdf={learningFromPdf}
+                webSearchEnabled={webSearchEnabled}
+                onToggleWebSearch={() => setWebSearchEnabled((p) => !p)}
+                activePlan={activePlan}
+                onExecuteNextTaskStep={() => {
+                  setSidebarOpen(false);
+                  setActiveView('tasks');
+                }}
+                onOpenPlannerTab={() => {
+                  setSidebarOpen(false);
+                  setActiveView('tasks');
+                }}
+                hasMessages={messages.length > 0}
+                vaultSaved={vaultSaved}
+                onSaveChatToVault={() => void handleSaveChatToVault()}
+                onExportChatMd={handleExportChatMd}
+                quota={quota}
+              />
+            ) : (
+              <HistoryPromptsDrawer
+                open={sidebarOpen}
+                embedded={true}
+                onClose={() => setSidebarOpen(false)}
+                threads={threads}
+                activeThreadId={activeThreadId}
+                onSelectThread={(t) => {
+                  void loadThread(t);
+                  setSidebarOpen(false);
+                }}
+                onNewThread={() => {
+                  handleNewThread();
+                  setSidebarOpen(false);
+                }}
+                onDeleteThread={(id) => void handleDeleteThread(id)}
+                prompts={prompts}
+                onUsePrompt={(text) => {
+                  setPromptInput(text);
+                  setActiveView('chat');
+                  setSidebarOpen(false);
+                  textareaRef.current?.focus();
+                }}
+                onTogglePinPrompt={(p) => void handleTogglePinPrompt(p)}
+                onDeletePrompt={(id) => void handleDeletePrompt(id)}
+              />
+            )}
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }
