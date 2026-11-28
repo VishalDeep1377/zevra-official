@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Command,
   FolderLock,
+  IdCard,
   LogOut,
   Menu,
   Search,
@@ -38,6 +39,7 @@ export default function TopBar({
 
   const breadcrumbLabel = (() => {
     if (pathname === '/dashboard') return 'Active Journey';
+    if (pathname.startsWith('/dashboard/profile')) return 'Builder Profile';
     if (pathname.startsWith('/dashboard/settings')) return 'Account & Settings';
     if (pathname.startsWith('/dashboard/vault')) return 'Knowledge Vault';
     const match = PILLARS.find((p) => pathname.startsWith(p.route));
@@ -118,6 +120,14 @@ export default function TopBar({
                 <strong>{profile.full_name || profile.username}</strong>
                 <span>{profile.email}</span>
               </div>
+              <Link
+                href="/dashboard/profile"
+                className="zd-dropdown__item"
+                onClick={onCloseMenu}
+              >
+                <IdCard size={15} />
+                <span>Builder Profile</span>
+              </Link>
               <Link
                 href="/dashboard/settings"
                 className="zd-dropdown__item"
