@@ -1,9 +1,10 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import GoogleOAuthButton, { GitHubOAuthButton } from '@/features/auth/GoogleOAuthButton';
+import TurnstileWidget from '@/features/auth/TurnstileWidget';
 import LampLoginRig from '@/features/auth/components/LampLoginRig';
 import { sanitizeRedirectPath } from '@/lib/security/redirect-guard';
 
@@ -11,6 +12,9 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const safeNext = sanitizeRedirectPath(searchParams.get('next'), '/dashboard');
   const errorMsg = searchParams.get('error');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [resetSignal, setResetSignal] = useState(0);
+  const hasTurnstile = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim());
   const autoTurnOn = Boolean(
     errorMsg || searchParams.get('message') || searchParams.get('verified') === 'true'
   );
@@ -28,9 +32,30 @@ function LoginContent() {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <GoogleOAuthButton nextPath={safeNext} label="Continue with Google" />
-          <GitHubOAuthButton nextPath={safeNext} label="Continue with GitHub" />
+          <GoogleOAuthButton
+            nextPath={safeNext}
+            label="Continue with Google"
+            disabled={hasTurnstile && !turnstileToken}
+            turnstileToken={turnstileToken}
+            onTurnstileFail={() => setResetSignal((s) => s + 1)}
+          />
+          <GitHubOAuthButton
+            nextPath={safeNext}
+            label="Continue with GitHub"
+            disabled={hasTurnstile && !turnstileToken}
+            turnstileToken={turnstileToken}
+            onTurnstileFail={() => setResetSignal((s) => s + 1)}
+          />
         </div>
+
+        {hasTurnstile && (
+          <div style={{ marginTop: 16, display: 'flex', justifyContent: 'center' }}>
+            <TurnstileWidget
+              onVerify={(token) => setTurnstileToken(token)}
+              resetSignal={resetSignal}
+            />
+          </div>
+        )}
 
         {errorMsg && (
           <p role="alert" className="za-alert za-alert--err" style={{ marginTop: 14 }}>

@@ -9,6 +9,9 @@ type OAuthProvider = 'google' | 'github';
 interface OAuthButtonProps {
   nextPath?: string;
   label?: string;
+  disabled?: boolean;
+  turnstileToken?: string;
+  onTurnstileFail?: () => void;
 }
 
 interface ProviderConfig {
@@ -68,6 +71,9 @@ function OAuthButton({
   provider,
   nextPath = '/dashboard',
   label,
+  disabled = false,
+  turnstileToken,
+  onTurnstileFail,
 }: OAuthButtonProps & { provider: OAuthProvider }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -77,6 +83,24 @@ function OAuthButton({
     setError('');
     setLoading(true);
     try {
+      if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()) {
+        const verifyRes = await fetch('/api/auth/turnstile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: turnstileToken ?? '' }),
+        });
+        const verifyJson = (await verifyRes.json().catch(() => ({}))) as {
+          ok?: boolean;
+          error?: string;
+        };
+        if (!verifyRes.ok || !verifyJson.ok) {
+          setError(verifyJson.error || 'Please complete the security verification check.');
+          setLoading(false);
+          onTurnstileFail?.();
+          return;
+        }
+      }
+
       const supabase = createClient();
       const safeNext = sanitizeRedirectPath(nextPath, '/dashboard');
       const origin = window.location.origin;
@@ -106,7 +130,7 @@ function OAuthButton({
         type="button"
         className="za-btn za-btn--oauth"
         onClick={handleOAuthSignIn}
-        disabled={loading}
+        disabled={loading || disabled}
       >
         {config.icon}
         <span>{loading ? `Connecting to ${config.name}...` : (label ?? config.defaultLabel)}</span>
