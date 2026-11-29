@@ -268,8 +268,9 @@ for (const relPath of COMMUNITY_PAGES) {
   }
 }
 
-// Check zero orange token leaks in community TSX components
-const tsxOrangePattern = /#ff6a2a|#ffb996|#ffd4be|#ffe4d4|#fff0eb|255,\s*106,\s*42|zd-comm-pill--orange/i;
+// Check zero orange token leaks & zero UTF-8 mojibake in community TSX components
+const tsxOrangePattern = /#ff6a2a|#ff7a46|#ffb996|#ffd4be|#ffe4d4|#fff0eb|255,\s*106,\s*42|zd-comm-pill--orange/i;
+const mojibakePattern = /Â·|â€“|â€¢|â€”/;
 for (const compPath of componentsToCheck) {
   if (!existsSync(compPath)) continue;
   const compSrc = readFileSync(compPath, 'utf-8');
@@ -279,6 +280,12 @@ for (const compPath of componentsToCheck) {
     ok(`${compName} — zero orange token leaks`);
   } else {
     fail(`${compName} — orange token leak found: ${match[0]}`);
+  }
+  const mojibakeMatch = compSrc.match(mojibakePattern);
+  if (!mojibakeMatch) {
+    ok(`${compName} — clean UTF-8 encoding`);
+  } else {
+    fail(`${compName} — UTF-8 mojibake found: ${mojibakeMatch[0]}`);
   }
 }
 

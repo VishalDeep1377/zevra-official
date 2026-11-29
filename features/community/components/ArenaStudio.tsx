@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -84,8 +84,8 @@ function getScheduleStatus(startsAt: string, endsAt: string): {
     const diffHours = Math.max(1, Math.ceil((end - now) / (1000 * 60 * 60)));
     const text =
       diffHours >= 24
-        ? `Live Â· ${Math.ceil(diffHours / 24)}d left`
-        : `Live Â· ${diffHours}h left`;
+        ? `Live · ${Math.ceil(diffHours / 24)}d left`
+        : `Live · ${diffHours}h left`;
     return { label: text, toneClass: 'zd-comm-pill--emerald', isEnded: false };
   }
 
@@ -102,7 +102,7 @@ function formatDateRange(startsAt: string, endsAt: string): string {
       month: 'short',
       day: 'numeric',
     });
-    return `${s} â€“ ${e}`;
+    return `${s} – ${e}`;
   } catch {
     return 'Scheduled';
   }
@@ -351,7 +351,7 @@ export function ArenaStudio({
       setVerifyFeedback({
         eventId: event.id,
         message: json.badge
-          ? `Verified (${json.score ?? 80}/100) Â· Minted "${json.badge.name}" badge!`
+          ? `Verified (${json.score ?? 80}/100) · Minted "${json.badge.name}" badge!`
           : `Verified (${json.score ?? 80}/100)!`,
       });
     } catch {
@@ -371,7 +371,7 @@ export function ArenaStudio({
       <section className="zd-comm-card" aria-label="Verified Skill Badges">
         <div className="zd-comm-section-head" style={{ flexWrap: 'wrap' }}>
           <h2 className="zd-comm-section-title">
-            <ShieldCheck size={16} color="#ff7a46" />
+            <ShieldCheck size={16} color="#34d399" />
             <span>Your Verified Skill Badges ({verifiedBadges.length})</span>
           </h2>
           <Link href="/dashboard/profile" className="zd-comm-btn zd-comm-btn--sm">
@@ -577,7 +577,7 @@ export function ArenaStudio({
                         <span className="zd-comm-pill zd-comm-pill--emerald">
                           <CheckCircle2 size={11} />
                           <span>
-                            Verified{sub.score != null ? ` Â· ${sub.score}/100` : ''}
+                            Verified{sub.score != null ? ` · ${sub.score}/100` : ''}
                           </span>
                         </span>
                       ) : (

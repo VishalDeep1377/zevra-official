@@ -57,11 +57,12 @@ export default function SidebarNav({
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
 
-  // Community flyout state
+  // Community flyout state (desktop only) & mobile accordion state
   const [flyoutOpen, setFlyoutOpen] = useState(false);
   const [flyoutPos, setFlyoutPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const [mobileCommOpen, setMobileCommOpen] = useState(() => pathname.startsWith('/dashboard/community'));
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const triggerRef = useRef<HTMLAnchorElement | HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLAnchorElement | HTMLButtonElement | null>(null);
 
   const isCompact = collapsed && !mobileOpen;
 
@@ -85,8 +86,9 @@ export default function SidebarNav({
 
   const hideTooltip = () => setTooltip(null);
 
-  // ── Community flyout helpers ─────────────────────────────────────────────
+  // ── Community flyout helpers (desktop hover/focus only, never in mobile drawer) ──
   const openFlyout = (triggerEl: HTMLElement) => {
+    if (mobileOpen) return;
     if (closeTimerRef.current) {
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
@@ -292,37 +294,64 @@ export default function SidebarNav({
               if (isCommunityPillar) {
                 return (
                   <div key={pillar.key}>
-                    {/* Community nav item — hover triggers flyout */}
-                    <Link
-                      href="/dashboard/community/pulse"
-                      className={`zd-nav-item${isActive ? ' is-active' : ''}`}
-                      style={{ '--pillar-accent': pillar.accent } as React.CSSProperties}
-                      ref={triggerRef as React.RefObject<HTMLAnchorElement>}
-                      onMouseEnter={(e) => {
-                        cancelFlyoutClose();
-                        openFlyout(e.currentTarget);
-                      }}
-                      onMouseLeave={scheduleFlyoutClose}
-                      onFocus={(e) => openFlyout(e.currentTarget)}
-                      onBlur={(e) => {
-                        if (!e.relatedTarget?.closest?.('.zd-comm-flyout')) {
-                          scheduleFlyoutClose();
-                        }
-                      }}
-                    >
-                      <span className="zd-nav-num">{pillar.number}</span>
-                      <span className="zd-nav-icon zd-nav-icon--orb" style={{ color: pillar.accent }}>
-                        <PillarIcon pillarKey={pillar.key} size={15} />
-                      </span>
-                      <span className="zd-nav-copy">
-                        <span className="zd-nav-label">{pillar.name}</span>
-                        <span className="zd-nav-sub">{pillar.subtitle}</span>
-                      </span>
-                      <ChevronRight size={13} className="zd-nav-chevron" aria-hidden="true" />
-                    </Link>
+                    {mobileOpen ? (
+                      <button
+                        type="button"
+                        className={`zd-nav-item${isActive ? ' is-active' : ''}`}
+                        style={{ '--pillar-accent': pillar.accent, width: '100%', textAlign: 'left', cursor: 'pointer' } as React.CSSProperties}
+                        aria-expanded={mobileCommOpen || isCommunityActive}
+                        onClick={() => setMobileCommOpen((prev) => !prev)}
+                      >
+                        <span className="zd-nav-num">{pillar.number}</span>
+                        <span className="zd-nav-icon zd-nav-icon--orb" style={{ color: pillar.accent }}>
+                          <PillarIcon pillarKey={pillar.key} size={15} />
+                        </span>
+                        <span className="zd-nav-copy">
+                          <span className="zd-nav-label">{pillar.name}</span>
+                          <span className="zd-nav-sub">{pillar.subtitle}</span>
+                        </span>
+                        <ChevronRight
+                          size={13}
+                          className="zd-nav-chevron"
+                          style={{
+                            transform: mobileCommOpen || isCommunityActive ? 'rotate(90deg)' : undefined,
+                            transition: 'transform 0.18s ease',
+                          }}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    ) : (
+                      <Link
+                        href="/dashboard/community/pulse"
+                        className={`zd-nav-item${isActive ? ' is-active' : ''}`}
+                        style={{ '--pillar-accent': pillar.accent } as React.CSSProperties}
+                        ref={triggerRef as React.RefObject<HTMLAnchorElement>}
+                        onMouseEnter={(e) => {
+                          cancelFlyoutClose();
+                          openFlyout(e.currentTarget);
+                        }}
+                        onMouseLeave={scheduleFlyoutClose}
+                        onFocus={(e) => openFlyout(e.currentTarget)}
+                        onBlur={(e) => {
+                          if (!e.relatedTarget?.closest?.('.zd-comm-flyout')) {
+                            scheduleFlyoutClose();
+                          }
+                        }}
+                      >
+                        <span className="zd-nav-num">{pillar.number}</span>
+                        <span className="zd-nav-icon zd-nav-icon--orb" style={{ color: pillar.accent }}>
+                          <PillarIcon pillarKey={pillar.key} size={15} />
+                        </span>
+                        <span className="zd-nav-copy">
+                          <span className="zd-nav-label">{pillar.name}</span>
+                          <span className="zd-nav-sub">{pillar.subtitle}</span>
+                        </span>
+                        <ChevronRight size={13} className="zd-nav-chevron" aria-hidden="true" />
+                      </Link>
+                    )}
 
-                    {/* Mobile/non-collapsed inline accordion sub-list */}
-                    {mobileOpen && isCommunityActive && (
+                    {/* Mobile inline accordion sub-list */}
+                    {mobileOpen && (mobileCommOpen || isCommunityActive) && (
                       <div className="zd-nav-sublist">
                         {COMMUNITY_ROUTES.map((r) => {
                           const SubIcon = r.icon;
@@ -405,8 +434,8 @@ export default function SidebarNav({
           document.body
         )}
 
-      {/* ── Community hover flyout popover ── */}
-      {mounted && flyoutOpen &&
+      {/* ── Community hover flyout popover (desktop only) ── */}
+      {mounted && flyoutOpen && !mobileOpen &&
         createPortal(
           <div
             className="zd-comm-flyout zd-glass"

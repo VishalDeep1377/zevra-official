@@ -26,7 +26,11 @@
 .zd-comm-shell {
   flex: 1 1 auto;
   min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 18px 24px 48px;
   display: flex;
   flex-direction: column;
@@ -40,6 +44,8 @@
 .zd-comm-container {
   width: 100%;
   max-width: 1200px;
+  min-width: 0;
+  box-sizing: border-box;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -117,9 +123,7 @@
   font-size: 0.8rem;
   color: rgba(148, 163, 184, 0.85);
   margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.4;
 }
 
 .zd-comm-bar__actions,
@@ -356,7 +360,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .zd-comm-section-title {
@@ -367,6 +372,7 @@
   align-items: center;
   gap: 8px;
   margin: 0;
+  min-width: 0;
 }
 
 /* --------------------------------------------------------------------------
@@ -1251,10 +1257,50 @@
    RESPONSIVE POLISH
    -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
-  .zd-comm-shell { padding: 14px 14px 42px; }
-  .zd-comm-bar { padding: 12px 16px; gap: 10px; }
-  .zd-comm-modal { padding: 18px 18px 20px; }
-  .zd-comm-btn { height: 33px; padding: 0 11px; font-size: 0.77rem; }
+  .zd-comm-shell { padding: 12px 12px 42px; }
+  .zd-comm-bar { padding: 12px 14px; gap: 10px; }
+  .zd-comm-bar__info { gap: 6px 10px; }
+  .zd-comm-bar__actions { width: 100%; justify-content: flex-start; }
+  .zd-comm-modal { padding: 18px 16px 20px; border-radius: 18px; }
+  .zd-comm-card { padding: 14px 15px; border-radius: 15px; }
+  .zd-comm-btn { height: 34px; padding: 0 12px; font-size: 0.77rem; }
+
+  .zd-comm-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .zd-comm-search {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .zd-comm-segmented:not(.zd-comm-segmented--compact) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 16px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .zd-comm-segmented:not(.zd-comm-segmented--compact) .zd-comm-segmented-btn {
+    text-align: center;
+    padding: 8px 10px;
+    border-radius: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 480px) {
+  .zd-comm-reply-form {
+    flex-direction: column;
+  }
 }
 
 /* --------------------------------------------------------------------------

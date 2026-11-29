@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useMemo, useState } from 'react';
 import {
@@ -401,7 +401,7 @@ export function SquadsCollabStudio({
                             : 'zd-comm-pill--emerald'
                         }`}
                       >
-                        {listing.spots_filled}/{listing.spots_total} filled Â· {listing.status}
+                        {listing.spots_filled}/{listing.spots_total} filled · {listing.status}
                       </span>
                     </div>
                   </div>
@@ -509,7 +509,7 @@ export function SquadsCollabStudio({
                         >
                           <UserCheck size={12} />
                           <span>
-                            Applied ({userReq.role_applied}) Â· {userReq.status}
+                            Applied ({userReq.role_applied}) · {userReq.status}
                           </span>
                         </span>
                       ) : listing.status === 'open' ? (
@@ -535,10 +535,10 @@ export function SquadsCollabStudio({
           <div className="zd-comm-card" style={{ borderColor: 'var(--comm-accent-border, rgba(52, 211, 153, 0.34))' }}>
             <div className="zd-comm-card-top">
               <div>
-                <p className="zd-comm-eyebrow">Gemini Flash Engine</p>
+                <p className="zd-comm-eyebrow">Smart Team Matching</p>
                 <h2 className="zd-comm-card-title">AI Matchmaker</h2>
               </div>
-              <div className="zd-comm-segmented" role="tablist" aria-label="Matchmaker mode">
+              <div className="zd-comm-segmented zd-comm-segmented--compact" role="tablist" aria-label="Matchmaker mode">
                 <button
                   type="button"
                   role="tab"

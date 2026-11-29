@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useMemo, useState } from 'react';
 import {
@@ -217,7 +217,7 @@ export function MentorConnectPanel({
       <div className="zd-comm-section-head">
         <h2 className="zd-comm-section-title">
           <GraduationCap size={17} color="#34d399" />
-          <span>Mentor Connect Â· Verified 1:1 Pairing ({filteredMentors.length})</span>
+          <span>1:1 Mentors · Available ({filteredMentors.length})</span>
         </h2>
         <button
           type="button"

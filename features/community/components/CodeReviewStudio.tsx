@@ -185,7 +185,7 @@ export function CodeReviewStudio({
                 <div className="zd-comm-review-block">
                   <span className="zd-comm-review-label">1. Architecture &amp; Modularity</span>
                   <p className="zd-comm-review-text">
-                    Score: {rev.architecture_score}/10 â€” Verified peer structural audit.
+                    Score: {rev.architecture_score}/10 — Verified peer structural audit.
                   </p>
                 </div>
                 <div className="zd-comm-review-block">
@@ -227,7 +227,7 @@ export function CodeReviewStudio({
 
             <div className="zd-comm-field">
               <label className="zd-comm-label" htmlFor="rev-arch-score">
-                1. Architecture Score (1â€“10)
+                1. Architecture Score (1–10)
               </label>
               <input
                 id="rev-arch-score"

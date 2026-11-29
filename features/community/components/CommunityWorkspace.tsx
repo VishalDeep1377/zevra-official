@@ -47,13 +47,13 @@ interface CommunityWorkspaceProps {
 
 const SECTION_META: Record<
   CommunitySectionKey,
-  { title: string; sub: string; icon: typeof Flame; ctaLabel: string; ctaIcon: typeof Plus }
+  { title: string; sub: string; icon: typeof Flame }
 > = {
-  pulse:   { title: 'Pulse',   sub: 'Showcases, Ship Logs & Q&A',              icon: Flame,          ctaLabel: '+ Ship / Post', ctaIcon: Plus },
-  squads:  { title: 'Squads',  sub: 'Collab Board & AI Matchmaker',             icon: Users,          ctaLabel: '+ New Squad',   ctaIcon: Plus },
-  mentors: { title: 'Mentor',  sub: '1:1 Mentors & Code Reviews',               icon: GitPullRequest, ctaLabel: 'Offer Mentorship', ctaIcon: Plus },
-  arena:   { title: 'Arena',   sub: 'Hackathons & Skill Badges',                icon: Trophy,         ctaLabel: '+ Host Event',  ctaIcon: Plus },
-  studio:  { title: 'Studio',  sub: 'Career AI, Mock Interviews & Roadmaps',    icon: Briefcase,      ctaLabel: 'Run Audit',     ctaIcon: Sparkles },
+  pulse:   { title: 'Pulse',   sub: 'Showcases, Ship Logs & Q&A',            icon: Flame },
+  squads:  { title: 'Squads',  sub: 'Find teammates or join a project',      icon: Users },
+  mentors: { title: 'Mentor',  sub: '1:1 Mentors & Code Reviews',            icon: GitPullRequest },
+  arena:   { title: 'Arena',   sub: 'Hackathons & Verified Skill Badges',    icon: Trophy },
+  studio:  { title: 'Studio',  sub: 'Resume Audit, Mock Interviews & Plans', icon: Briefcase },
 };
 
 export default function CommunityWorkspace({ initialData, section, initialProjectId }: CommunityWorkspaceProps) {
@@ -216,7 +216,6 @@ export default function CommunityWorkspace({ initialData, section, initialProjec
 
   const meta = SECTION_META[section];
   const SectionIcon = meta.icon;
-  const CtaIcon = meta.ctaIcon;
 
   return (
     <div className="zd-comm-shell">
@@ -242,7 +241,7 @@ export default function CommunityWorkspace({ initialData, section, initialProjec
           </div>
 
           <div className="zd-comm-bar__actions">
-            {/* /pulse gets its own CTA that opens the unified segmented modal */}
+            {/* /pulse: opens the unified segmented modal */}
             {section === 'pulse' && (
               <>
                 <button
@@ -264,49 +263,24 @@ export default function CommunityWorkspace({ initialData, section, initialProjec
               </>
             )}
 
-            {/* Other sections get a single contextual CTA */}
-            {section !== 'pulse' && section !== 'mentors' && (
-              <button
-                type="button"
-                className="zd-comm-btn zd-comm-btn--primary"
-                onClick={() => {
-                  if (section === 'squads') openComposer('post');
-                  else openComposer('project');
-                }}
-              >
-                <CtaIcon size={14} />
-                <span>{meta.ctaLabel}</span>
-              </button>
-            )}
-
-            {/* /mentors: inline view switch + CTA */}
+            {/* /mentors: clean inline view switch (1:1 Mentors | Code Reviews) */}
             {section === 'mentors' && (
-              <>
-                <div className="zd-comm-segmented" role="group" aria-label="Mentor section view">
-                  <button
-                    type="button"
-                    className={`zd-comm-segmented-btn${mentorView === 'mentors' ? ' is-active' : ''}`}
-                    onClick={() => setMentorView('mentors')}
-                  >
-                    1:1 Mentors
-                  </button>
-                  <button
-                    type="button"
-                    className={`zd-comm-segmented-btn${mentorView === 'reviews' ? ' is-active' : ''}`}
-                    onClick={() => setMentorView('reviews')}
-                  >
-                    Code Reviews
-                  </button>
-                </div>
+              <div className="zd-comm-segmented zd-comm-segmented--compact" role="group" aria-label="Mentor section view">
                 <button
                   type="button"
-                  className="zd-comm-btn zd-comm-btn--primary"
-                  onClick={() => openComposer('project')}
+                  className={`zd-comm-segmented-btn${mentorView === 'mentors' ? ' is-active' : ''}`}
+                  onClick={() => setMentorView('mentors')}
                 >
-                  <CtaIcon size={14} />
-                  <span>{meta.ctaLabel}</span>
+                  1:1 Mentors
                 </button>
-              </>
+                <button
+                  type="button"
+                  className={`zd-comm-segmented-btn${mentorView === 'reviews' ? ' is-active' : ''}`}
+                  onClick={() => setMentorView('reviews')}
+                >
+                  Code Reviews
+                </button>
+              </div>
             )}
           </div>
         </header>
@@ -530,7 +504,7 @@ export default function CommunityWorkspace({ initialData, section, initialProjec
                 {formError && <p style={{ color: '#fca5a5', fontSize: '0.78rem', margin: 0 }}>{formError}</p>}
 
                 <div className="zd-comm-card-foot">
-                  <span className="zd-comm-author-sub">Logs Proof-of-Work to Pillar 08</span>
+                  <span className="zd-comm-author-sub">Saves to your Builder Profile</span>
                   <div className="zd-comm-actions">
                     <button type="button" className="zd-comm-btn zd-comm-btn--sm" onClick={closeComposer}>Cancel</button>
                     <button type="submit" disabled={submitting} className="zd-comm-btn zd-comm-btn--primary zd-comm-btn--sm">
@@ -589,7 +563,7 @@ export default function CommunityWorkspace({ initialData, section, initialProjec
                 {formError && <p style={{ color: '#fca5a5', fontSize: '0.78rem', margin: 0 }}>{formError}</p>}
 
                 <div className="zd-comm-card-foot">
-                  <span className="zd-comm-author-sub">Logs Proof-of-Work to Pillar 08</span>
+                  <span className="zd-comm-author-sub">Saves to your Builder Profile</span>
                   <div className="zd-comm-actions">
                     <button type="button" className="zd-comm-btn zd-comm-btn--sm" onClick={closeComposer}>Cancel</button>
                     <button type="submit" disabled={submitting} className="zd-comm-btn zd-comm-btn--primary zd-comm-btn--sm">

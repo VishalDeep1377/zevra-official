@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
@@ -412,10 +412,10 @@ export function CareerStudio({
         <div className="zd-comm-segmented" role="tablist" aria-label="Career Studio modules">
           {(
             [
-              { key: 'auditor', label: 'Resume & Portfolio Auditor' },
-              { key: 'interview', label: 'AI Mock Interviewer' },
-              { key: 'coding', label: 'Coding Practice Lab' },
-              { key: 'roadmap', label: `4-Week Roadmap (${reports.length})` },
+              { key: 'auditor', label: 'Resume Audit' },
+              { key: 'interview', label: 'Mock Interview' },
+              { key: 'coding', label: 'Coding Practice' },
+              { key: 'roadmap', label: `4-Week Plan (${reports.length})` },
             ] as const
           ).map((item) => (
             <button
@@ -460,8 +460,8 @@ export function CareerStudio({
           <form className="zd-comm-card" onSubmit={handleRunAudit}>
             <div className="zd-comm-section-head">
               <h2 className="zd-comm-section-title">
-                <Target size={16} color="#ff7a46" />
-                <span>Audit Resume + Live ZEVRA Portfolio</span>
+                <Target size={16} color="#34d399" />
+                <span>Resume &amp; Portfolio Review</span>
               </h2>
             </div>
 
@@ -547,7 +547,7 @@ export function CareerStudio({
 
             <div className="zd-comm-card-foot">
               <span className="zd-comm-author-sub">
-                Cross-references {projectsCount} projects &amp; {badgesCount} badges
+                Includes your shipped projects &amp; badges
               </span>
               <button
                 type="submit"
@@ -575,7 +575,7 @@ export function CareerStudio({
                 <article className="zd-comm-card">
                   <div className="zd-comm-card-top">
                     <div style={{ flex: 1, minWidth: 200 }}>
-                      <p className="zd-comm-eyebrow">Latest Audit Â· {activeReport.target_role}</p>
+                      <p className="zd-comm-eyebrow">Latest Audit · {activeReport.target_role}</p>
                       <h3 className="zd-comm-card-title">Portfolio Readiness Score</h3>
                       <p className="zd-comm-card-body" style={{ marginTop: 6 }}>
                         {activeReport.resume_summary}
@@ -629,7 +629,7 @@ export function CareerStudio({
                 {/* Skill-Gap Matrix */}
                 <article className="zd-comm-card">
                   <h3 className="zd-comm-section-title">
-                    <TrendingUp size={15} color="#ff7a46" />
+                    <TrendingUp size={15} color="#34d399" />
                     <span>Skill-Gap Matrix</span>
                   </h3>
                   {activeReport.skill_gaps.map((gap, i) => (
@@ -659,7 +659,7 @@ export function CareerStudio({
                     ) : (
                       activeReport.portfolio_improvements.map((imp, i) => (
                         <p key={i} className="zd-comm-card-body">
-                          â€¢ {imp}
+                          • {imp}
                         </p>
                       ))
                     )}
@@ -718,7 +718,7 @@ export function CareerStudio({
           <div className="zd-comm-card">
             <div className="zd-comm-section-head" style={{ flexWrap: 'wrap' }}>
               <h2 className="zd-comm-section-title">
-                <Mic size={16} color="#ff7a46" />
+                <Mic size={16} color="#34d399" />
                 <span>AI Mock Interviewer</span>
               </h2>
               <button
@@ -888,7 +888,7 @@ export function CareerStudio({
             <h3 className="zd-comm-section-title">Instant Rubric Scorecard</h3>
             {!interviewEval ? (
               <div className="zd-comm-empty">
-                Submit a response to receive a 0â€“100 rubric score, strengths, gaps, and an ideal sample answer.
+                Submit a response to receive a 0–100 rubric score, strengths, gaps, and an ideal sample answer.
               </div>
             ) : (
               <div className="zd-comm-column">
@@ -911,7 +911,7 @@ export function CareerStudio({
                   <span className="zd-comm-review-label">Strengths</span>
                   {interviewEval.strengths.map((s, i) => (
                     <p key={i} className="zd-comm-review-text">
-                      â€¢ {s}
+                      • {s}
                     </p>
                   ))}
                 </div>
@@ -920,7 +920,7 @@ export function CareerStudio({
                   <span className="zd-comm-review-label">Gaps to Tighten</span>
                   {interviewEval.gaps.map((g, i) => (
                     <p key={i} className="zd-comm-review-text">
-                      â€¢ {g}
+                      • {g}
                     </p>
                   ))}
                 </div>
@@ -960,7 +960,7 @@ export function CareerStudio({
           <div className="zd-comm-card">
             <div className="zd-comm-section-head" style={{ flexWrap: 'wrap' }}>
               <h2 className="zd-comm-section-title">
-                <Code2 size={16} color="#ff7a46" />
+                <Code2 size={16} color="#34d399" />
                 <span>Coding Practice Lab</span>
               </h2>
               <button
@@ -1028,7 +1028,7 @@ export function CareerStudio({
                     <span className="zd-comm-review-label">Constraints</span>
                     {drillProblem.constraints.map((c, i) => (
                       <p key={i} className="zd-comm-review-text">
-                        â€¢ {c}
+                        • {c}
                       </p>
                     ))}
                   </div>
@@ -1091,7 +1091,7 @@ export function CareerStudio({
                       drillEval.passed ? 'zd-comm-pill--emerald' : 'zd-comm-pill--emerald'
                     }`}
                   >
-                    {drillEval.passed ? 'Passed' : 'Needs Revision'} Â· {drillEval.score}/100
+                    {drillEval.passed ? 'Passed' : 'Needs Revision'} · {drillEval.score}/100
                   </span>
                   <div className="zd-comm-pill-row">
                     <span className="zd-comm-pill">Time: {drillEval.timeComplexity}</span>
@@ -1140,7 +1140,7 @@ export function CareerStudio({
                   <div className="zd-comm-card-top">
                     <div>
                       <p className="zd-comm-eyebrow">
-                        4-Week Milestone Roadmap Â·{' '}
+                        4-Week Milestone Roadmap ·{' '}
                         {new Date(activeReport.created_at).toLocaleDateString('en-US', {
                           month: 'short',
                           day: 'numeric',
