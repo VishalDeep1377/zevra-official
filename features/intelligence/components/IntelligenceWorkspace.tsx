@@ -920,9 +920,9 @@ export default function IntelligenceWorkspace({
                       )}
 
                       {msg.role === 'user' ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0, maxWidth: '100%' }}>
                           {msg.attachments?.length > 0 && (
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, minWidth: 0, maxWidth: '100%' }}>
                               {msg.attachments.map((att, idx) =>
                                 att.previewDataUrl ? (
                                   <img
@@ -1126,7 +1126,9 @@ export default function IntelligenceWorkspace({
 
                       {msg.citations?.length > 0 && (
                         <div className="zd-intel-citations">
-                          {msg.citations.map((c) =>
+                          {Array.from(
+                            new Map(msg.citations.map((c) => [c.label, c])).values()
+                          ).map((c) =>
                             c.url ? (
                               <a
                                 key={c.id}
@@ -1134,12 +1136,13 @@ export default function IntelligenceWorkspace({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="zd-intel-cite-pill"
+                                title={c.label}
                               >
-                                {c.label}
+                                <span>{c.label}</span>
                               </a>
                             ) : (
-                              <span key={c.id} className="zd-intel-cite-pill">
-                                {c.label}
+                              <span key={c.id} className="zd-intel-cite-pill" title={c.label}>
+                                <span>{c.label}</span>
                               </span>
                             )
                           )}

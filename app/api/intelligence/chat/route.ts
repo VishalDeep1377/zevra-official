@@ -323,11 +323,15 @@ export async function POST(request: Request) {
             : Promise.resolve([]),
         ]);
 
+        const seenPdfLabels = new Set<string>();
         for (const chunk of ragChunks) {
+          const label = `${chunk.file_name} · p.${chunk.page_number}`;
+          if (seenPdfLabels.has(label)) continue;
+          seenPdfLabels.add(label);
           citations.push({
             id: `pdf-${chunk.id}`,
             sourceType: 'pdf',
-            label: `${chunk.file_name} · p.${chunk.page_number}`,
+            label,
             pageNumber: chunk.page_number,
             snippet: chunk.content.slice(0, 180),
           });
