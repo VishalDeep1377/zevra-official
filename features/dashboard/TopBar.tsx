@@ -51,13 +51,17 @@ export default function TopBar({
     '/dashboard/vault/community':    '08 Community',
   };
 
-  const communitySubLabel = Object.entries(COMMUNITY_SECTION_LABELS).find(([route]) =>
-    pathname.startsWith(route)
-  )?.[1];
+  const SETTINGS_SECTION_LABELS: Record<string, string> = {
+    '/dashboard/settings/security':      'Profile & Security',
+    '/dashboard/settings/integrations':  'Connected Apps',
+    '/dashboard/settings/privacy':       'Privacy & Data',
+    '/dashboard/settings/notifications': 'Notifications',
+  };
 
-  const vaultPillarLabel = Object.entries(VAULT_PILLAR_LABELS).find(([route]) =>
-    pathname.startsWith(route)
-  )?.[1];
+  const subBreadcrumbLabel =
+    Object.entries(COMMUNITY_SECTION_LABELS).find(([route]) => pathname.startsWith(route))?.[1] ??
+    Object.entries(VAULT_PILLAR_LABELS).find(([route]) => pathname.startsWith(route))?.[1] ??
+    Object.entries(SETTINGS_SECTION_LABELS).find(([route]) => pathname.startsWith(route))?.[1];
 
   const breadcrumbLabel = (() => {
     if (pathname === '/dashboard') return 'Active Journey';
@@ -83,17 +87,11 @@ export default function TopBar({
         <div className="zd-breadcrumb">
           <span className="zd-breadcrumb__root">MY ZEVRA</span>
           <ChevronRight size={13} className="zd-breadcrumb__sep" aria-hidden="true" />
-          {communitySubLabel ? (
+          {subBreadcrumbLabel ? (
             <>
               <span className="zd-breadcrumb__root">{breadcrumbLabel}</span>
               <ChevronRight size={13} className="zd-breadcrumb__sep" aria-hidden="true" />
-              <strong>{communitySubLabel}</strong>
-            </>
-          ) : vaultPillarLabel ? (
-            <>
-              <span className="zd-breadcrumb__root">{breadcrumbLabel}</span>
-              <ChevronRight size={13} className="zd-breadcrumb__sep" aria-hidden="true" />
-              <strong>{vaultPillarLabel}</strong>
+              <strong>{subBreadcrumbLabel}</strong>
             </>
           ) : (
             <strong>{breadcrumbLabel}</strong>

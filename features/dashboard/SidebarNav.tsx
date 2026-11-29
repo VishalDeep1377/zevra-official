@@ -48,6 +48,14 @@ const VAULT_ROUTES = [
   { href: '/dashboard/vault/community',          label: 'Community',      sub: 'Career audits & scorecards',      num: '08' },
 ] as const;
 
+/** The 4 Settings sub-routes shown in the hover flyout */
+const SETTINGS_ROUTES = [
+  { href: '/dashboard/settings/security',      label: 'Profile & Security', sub: 'Identity, password & 2FA',          icon: '🔐' },
+  { href: '/dashboard/settings/integrations',  label: 'Connected Apps',     sub: 'OAuth & third-party integrations',  icon: '🔗' },
+  { href: '/dashboard/settings/privacy',       label: 'Privacy & Data',     sub: 'Retention, export & visibility',    icon: '🛡️' },
+  { href: '/dashboard/settings/notifications', label: 'Notifications',      sub: 'Alerts, digests & preferences',     icon: '🔔' },
+] as const;
+
 /** The 5 Community sub-routes shown in the hover flyout */
 const COMMUNITY_ROUTES = [
   { href: '/dashboard/community/pulse',   label: 'Pulse',   sub: 'Showcases, Ship Logs & Q&A',           icon: Flame },
@@ -83,6 +91,13 @@ export default function SidebarNav({
   const [mobileVaultOpen, setMobileVaultOpen] = useState(() => pathname.startsWith('/dashboard/vault'));
   const vaultCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const vaultTriggerRef = useRef<HTMLAnchorElement | HTMLButtonElement | null>(null);
+
+  // Settings flyout state (desktop only) & mobile accordion state
+  const [settingsFlyoutOpen, setSettingsFlyoutOpen] = useState(false);
+  const [settingsFlyoutPos, setSettingsFlyoutPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const [mobileSettingsOpen, setMobileSettingsOpen] = useState(() => pathname.startsWith('/dashboard/settings'));
+  const settingsCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settingsTriggerRef = useRef<HTMLAnchorElement | HTMLButtonElement | null>(null);
 
   const isCompact = collapsed && !mobileOpen;
 
@@ -206,8 +221,56 @@ export default function SidebarNav({
     onCloseMobile();
   };
 
-  const isVaultActive = pathname.startsWith('/dashboard/vault');
+  // ── Settings flyout helpers (desktop hover/focus only) ───────────────────
+  const openSettingsFlyout = (triggerEl: HTMLElement) => {
+    if (mobileOpen) return;
+    if (settingsCloseTimerRef.current) {
+      clearTimeout(settingsCloseTimerRef.current);
+      settingsCloseTimerRef.current = null;
+    }
+    const rect = triggerEl.getBoundingClientRect();
+    const top = Math.min(rect.top - 12, window.innerHeight - 220 - 16);
+    setSettingsFlyoutPos({ top: Math.max(8, top), left: rect.right + 10 });
+    setSettingsFlyoutOpen(true);
+  };
 
+  const scheduleSettingsFlyoutClose = () => {
+    settingsCloseTimerRef.current = setTimeout(() => {
+      setSettingsFlyoutOpen(false);
+    }, 150);
+  };
+
+  const cancelSettingsFlyoutClose = () => {
+    if (settingsCloseTimerRef.current) {
+      clearTimeout(settingsCloseTimerRef.current);
+      settingsCloseTimerRef.current = null;
+    }
+  };
+
+  // Escape closes settings flyout
+  useEffect(() => {
+    if (!settingsFlyoutOpen) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSettingsFlyoutOpen(false);
+        (settingsTriggerRef.current as HTMLElement | null)?.focus();
+      }
+    };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [settingsFlyoutOpen]);
+
+  const handleSettingsLinkClick = () => {
+    if (settingsCloseTimerRef.current) {
+      clearTimeout(settingsCloseTimerRef.current);
+      settingsCloseTimerRef.current = null;
+    }
+    setSettingsFlyoutOpen(false);
+    onCloseMobile();
+  };
+
+  const isVaultActive = pathname.startsWith('/dashboard/vault');
+  const isSettingsActive = pathname.startsWith('/dashboard/settings');
   const isCommunityActive = pathname.startsWith('/dashboard/community');
 
   return (
@@ -363,7 +426,19 @@ export default function SidebarNav({
               // Expanded mode
               if (isCommunityPillar) {
                 return (
-                  <div key={pillar.key}>
+                  <div
+                    key={pillar.key}
+                    onMouseEnter={() => {
+                      if (mobileOpen && typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) {
+                        setMobileCommOpen(true);
+                      }
+                    }}
+                    onMouseLeave={() => {
+                      if (mobileOpen && typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches && !isCommunityActive) {
+                        setMobileCommOpen(false);
+                      }
+                    }}
+                  >
                     {mobileOpen ? (
                       <button
                         type="button"
@@ -467,6 +542,18 @@ export default function SidebarNav({
         </nav>
 
         <div className="zd-sidebar__foot">
+          <div
+            onMouseEnter={() => {
+              if (mobileOpen && typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) {
+                setMobileVaultOpen(true);
+              }
+            }}
+            onMouseLeave={() => {
+              if (mobileOpen && typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches && !isVaultActive) {
+                setMobileVaultOpen(false);
+              }
+            }}
+          >
           {mobileOpen ? (
             <button
               type="button"
@@ -526,15 +613,80 @@ export default function SidebarNav({
               ))}
             </div>
           )}
+          </div>
 
-          <Link
-            href="/dashboard/settings"
-            className={`zd-foot-pill${pathname.startsWith('/dashboard/settings') ? ' is-active' : ''}`}
-            onClick={onCloseMobile}
+          <div
+            onMouseEnter={() => {
+              if (mobileOpen && typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) {
+                setMobileSettingsOpen(true);
+              }
+            }}
+            onMouseLeave={() => {
+              if (mobileOpen && typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches && !isSettingsActive) {
+                setMobileSettingsOpen(false);
+              }
+            }}
           >
-            <Settings size={15} aria-hidden="true" />
-            <span>Settings</span>
-          </Link>
+          {mobileOpen ? (
+            <button
+              type="button"
+              className={`zd-foot-pill${isSettingsActive ? ' is-active' : ''}`}
+              style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }}
+              aria-expanded={mobileSettingsOpen || isSettingsActive}
+              onClick={() => setMobileSettingsOpen((prev) => !prev)}
+              ref={settingsTriggerRef as React.RefObject<HTMLButtonElement>}
+            >
+              <Settings size={15} aria-hidden="true" />
+              <span>Settings</span>
+              <ChevronRight
+                size={12}
+                style={{
+                  marginLeft: 'auto',
+                  transform: mobileSettingsOpen || isSettingsActive ? 'rotate(90deg)' : undefined,
+                  transition: 'transform 0.18s ease',
+                }}
+                aria-hidden="true"
+              />
+            </button>
+          ) : (
+            <Link
+              href="/dashboard/settings"
+              className={`zd-foot-pill${isSettingsActive ? ' is-active' : ''}`}
+              ref={settingsTriggerRef as React.RefObject<HTMLAnchorElement>}
+              onMouseEnter={(e) => {
+                cancelSettingsFlyoutClose();
+                openSettingsFlyout(e.currentTarget);
+              }}
+              onMouseLeave={scheduleSettingsFlyoutClose}
+              onFocus={(e) => openSettingsFlyout(e.currentTarget)}
+              onBlur={(e) => {
+                if (!e.relatedTarget?.closest?.('.zd-settings-flyout')) {
+                  scheduleSettingsFlyoutClose();
+                }
+              }}
+            >
+              <Settings size={15} aria-hidden="true" />
+              <span>Settings</span>
+            </Link>
+          )}
+
+          {/* Settings mobile accordion sub-list */}
+          {mobileOpen && (mobileSettingsOpen || isSettingsActive) && (
+            <div className="zd-nav-sublist zd-settings-nav-sublist">
+              {SETTINGS_ROUTES.map((r) => (
+                <Link
+                  key={r.href}
+                  href={r.href}
+                  className={`zd-nav-subitem${pathname.startsWith(r.href) ? ' is-active' : ''}`}
+                  onClick={handleSettingsLinkClick}
+                >
+                  <span style={{ fontSize: '0.75rem', minWidth: 18 }}>{r.icon}</span>
+                  <span>{r.label}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+          </div>
         </div>
       </aside>
 
@@ -630,6 +782,45 @@ export default function SidebarNav({
                   <span className="zd-vault-flyout__copy">
                     <span className="zd-vault-flyout__title">{r.label}</span>
                     <span className="zd-vault-flyout__sub">{r.sub}</span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>,
+          document.body
+        )}
+
+      {/* ── Settings hover flyout popover (desktop only) ── */}
+      {mounted && settingsFlyoutOpen && !mobileOpen &&
+        createPortal(
+          <div
+            className="zd-settings-flyout zd-glass"
+            role="menu"
+            aria-label="Settings sections"
+            style={{
+              position: 'fixed',
+              top: settingsFlyoutPos.top,
+              left: settingsFlyoutPos.left,
+              zIndex: 98,
+            }}
+            onMouseEnter={cancelSettingsFlyoutClose}
+            onMouseLeave={scheduleSettingsFlyoutClose}
+          >
+            <p className="zd-settings-flyout__label">Settings</p>
+            {SETTINGS_ROUTES.map((r) => {
+              const isActive = pathname.startsWith(r.href);
+              return (
+                <Link
+                  key={r.href}
+                  href={r.href}
+                  role="menuitem"
+                  className={`zd-settings-flyout__item${isActive ? ' is-active' : ''}`}
+                  onClick={handleSettingsLinkClick}
+                >
+                  <span className="zd-settings-flyout__icon" aria-hidden="true">{r.icon}</span>
+                  <span className="zd-settings-flyout__copy">
+                    <span className="zd-settings-flyout__title">{r.label}</span>
+                    <span className="zd-settings-flyout__sub">{r.sub}</span>
                   </span>
                 </Link>
               );

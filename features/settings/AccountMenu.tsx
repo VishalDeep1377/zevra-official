@@ -53,8 +53,14 @@ export default function AccountMenu({
   const popoverRef = useRef<HTMLDivElement>(null);
   const learnMoreRef = useRef<HTMLButtonElement>(null);
   const submenuRef = useRef<HTMLDivElement>(null);
+  const settingsSubmenuBtnRef = useRef<HTMLButtonElement>(null);
+  const settingsSubmenuRef = useRef<HTMLDivElement>(null);
+  const vaultSubmenuBtnRef = useRef<HTMLButtonElement>(null);
+  const vaultSubmenuRef = useRef<HTMLDivElement>(null);
 
   const [submenuOpen, setSubmenuOpen] = useState(false);
+  const [settingsSubmenuOpen, setSettingsSubmenuOpen] = useState(false);
+  const [vaultSubmenuOpen, setVaultSubmenuOpen] = useState(false);
   const [isMac, setIsMac] = useState(false);
   const onCloseMenuRef = useRef(onCloseMenu);
   onCloseMenuRef.current = onCloseMenu;
@@ -78,6 +84,8 @@ export default function AccountMenu({
 
   const closeAll = useCallback((restoreFocus = false) => {
     setSubmenuOpen(false);
+    setSettingsSubmenuOpen(false);
+    setVaultSubmenuOpen(false);
     onCloseMenuRef.current();
     if (restoreFocus) {
       requestAnimationFrame(() => triggerRef.current?.focus());
@@ -97,6 +105,8 @@ export default function AccountMenu({
   useEffect(() => {
     if (!menuOpen) {
       setSubmenuOpen(false);
+      setSettingsSubmenuOpen(false);
+      setVaultSubmenuOpen(false);
     }
   }, [menuOpen]);
 
@@ -296,20 +306,81 @@ export default function AccountMenu({
           </div>
 
           <div className="zd-menu-group" role="none">
-            <Link
-              href="/dashboard/settings"
-              role="menuitem"
-              className={`zd-menu-item${pathname === '/dashboard/settings' ? ' is-active' : ''}`}
-              onClick={() => closeAll(false)}
+            {/* Settings — with side-hover submenu (desktop) & animated tap-accordion (mobile) */}
+            <div
+              className="zd-menu-subwrap"
+              role="none"
+              onMouseLeave={() => setSettingsSubmenuOpen(false)}
             >
-              <span className="zd-menu-item-main">
-                <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
-                <span>Settings</span>
-              </span>
-              <span className="zd-menu-hint" aria-hidden="true">
-                {isMac ? '⌘⇧,' : 'Ctrl+Shift+,'}
-              </span>
-            </Link>
+              <button
+                ref={settingsSubmenuBtnRef}
+                type="button"
+                role="menuitem"
+                aria-haspopup="menu"
+                aria-expanded={settingsSubmenuOpen}
+                className={`zd-menu-item${pathname.startsWith('/dashboard/settings') ? ' is-active' : ''}`}
+                onMouseEnter={() => {
+                  if (typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) {
+                    setSettingsSubmenuOpen(true);
+                    setVaultSubmenuOpen(false);
+                    setSubmenuOpen(false);
+                  }
+                }}
+                onClick={() => {
+                  if (typeof window !== 'undefined' && window.matchMedia('(max-width: 640px), (hover: none)').matches) {
+                    setSettingsSubmenuOpen((v) => !v);
+                    setVaultSubmenuOpen(false);
+                    setSubmenuOpen(false);
+                  } else {
+                    router.push('/dashboard/settings');
+                    closeAll(false);
+                  }
+                }}
+              >
+                <span className="zd-menu-item-main">
+                  <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Settings</span>
+                </span>
+                <span className="zd-menu-hint" aria-hidden="true">
+                  {isMac ? '⌘⇧,' : 'Ctrl+Shift+,'}
+                </span>
+                <ChevronRight
+                  size={14}
+                  strokeWidth={1.75}
+                  className={`zd-menu-subchevron${settingsSubmenuOpen ? ' is-open' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {settingsSubmenuOpen && (
+                <div
+                  ref={settingsSubmenuRef}
+                  className="zd-menu-submenu zd-glass"
+                  role="menu"
+                  aria-label="Settings sections"
+                >
+                  {[
+                    { href: '/dashboard/settings',               label: 'All Settings' },
+                    { href: '/dashboard/settings/security',      label: 'Profile & Security' },
+                    { href: '/dashboard/settings/integrations',  label: 'Connected Apps' },
+                    { href: '/dashboard/settings/privacy',       label: 'Privacy & Data' },
+                    { href: '/dashboard/settings/notifications', label: 'Notifications' },
+                  ].map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      role="menuitem"
+                      className={`zd-menu-item${(item.href === '/dashboard/settings' ? pathname === item.href : pathname.startsWith(item.href)) ? ' is-active' : ''}`}
+                      onClick={() => closeAll(false)}
+                    >
+                      <span className="zd-menu-item-main">
+                        <span>{item.label}</span>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <Link
               href="/dashboard/profile"
@@ -323,17 +394,82 @@ export default function AccountMenu({
               </span>
             </Link>
 
-            <Link
-              href="/dashboard/vault"
-              role="menuitem"
-              className={`zd-menu-item${pathname.startsWith('/dashboard/vault') ? ' is-active' : ''}`}
-              onClick={() => closeAll(false)}
+            {/* Knowledge Vault — with side-hover submenu (desktop) & animated tap-accordion (mobile) */}
+            <div
+              className="zd-menu-subwrap"
+              role="none"
+              onMouseLeave={() => setVaultSubmenuOpen(false)}
             >
-              <span className="zd-menu-item-main">
-                <FolderLock size={20} strokeWidth={1.75} aria-hidden="true" />
-                <span>Knowledge Vault</span>
-              </span>
-            </Link>
+              <button
+                ref={vaultSubmenuBtnRef}
+                type="button"
+                role="menuitem"
+                aria-haspopup="menu"
+                aria-expanded={vaultSubmenuOpen}
+                className={`zd-menu-item${pathname.startsWith('/dashboard/vault') ? ' is-active' : ''}`}
+                onMouseEnter={() => {
+                  if (typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) {
+                    setVaultSubmenuOpen(true);
+                    setSettingsSubmenuOpen(false);
+                    setSubmenuOpen(false);
+                  }
+                }}
+                onClick={() => {
+                  if (typeof window !== 'undefined' && window.matchMedia('(max-width: 640px), (hover: none)').matches) {
+                    setVaultSubmenuOpen((v) => !v);
+                    setSettingsSubmenuOpen(false);
+                    setSubmenuOpen(false);
+                  } else {
+                    router.push('/dashboard/vault');
+                    closeAll(false);
+                  }
+                }}
+              >
+                <span className="zd-menu-item-main">
+                  <FolderLock size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Knowledge Vault</span>
+                </span>
+                <ChevronRight
+                  size={14}
+                  strokeWidth={1.75}
+                  className={`zd-menu-subchevron${vaultSubmenuOpen ? ' is-open' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {vaultSubmenuOpen && (
+                <div
+                  ref={vaultSubmenuRef}
+                  className="zd-menu-submenu zd-glass"
+                  role="menu"
+                  aria-label="Knowledge Vault pillars"
+                >
+                  {[
+                    { href: '/dashboard/vault',               label: 'All Storage' },
+                    { href: '/dashboard/vault/intelligence',  label: '01 · Intelligence' },
+                    { href: '/dashboard/vault/discovery',     label: '02 · Discovery' },
+                    { href: '/dashboard/vault/learning',      label: '03 · Learning' },
+                    { href: '/dashboard/vault/development',   label: '04 · Development' },
+                    { href: '/dashboard/vault/creativity',    label: '05 · Creativity' },
+                    { href: '/dashboard/vault/research',      label: '06 · Research' },
+                    { href: '/dashboard/vault/automation',    label: '07 · Automation' },
+                    { href: '/dashboard/vault/community',     label: '08 · Community' },
+                  ].map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      role="menuitem"
+                      className={`zd-menu-item${(item.href === '/dashboard/vault' ? pathname === item.href : pathname.startsWith(item.href)) ? ' is-active' : ''}`}
+                      onClick={() => closeAll(false)}
+                    >
+                      <span className="zd-menu-item-main">
+                        <span>{item.label}</span>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {showHelp && HELP_ROUTE && (
               <Link
@@ -360,7 +496,13 @@ export default function AccountMenu({
                 aria-haspopup="menu"
                 aria-expanded={submenuOpen}
                 className="zd-menu-item"
-                onMouseEnter={() => setSubmenuOpen(true)}
+                onMouseEnter={() => {
+                  if (typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) {
+                    setSubmenuOpen(true);
+                    setSettingsSubmenuOpen(false);
+                    setVaultSubmenuOpen(false);
+                  }
+                }}
                 onClick={() => setSubmenuOpen((v) => !v)}
               >
                 <span className="zd-menu-item-main">

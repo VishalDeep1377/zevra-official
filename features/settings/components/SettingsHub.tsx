@@ -26,11 +26,22 @@ const TABS: { id: SettingsTab; label: string; shortLabel: string; Icon: typeof S
   { id: 'notifications', label: 'Notifications', shortLabel: 'Alerts', Icon: Bell },
 ];
 
+const TAB_TO_SECTION: Record<SettingsTab, string> = {
+  profile:       'security',
+  integrations:  'integrations',
+  privacy:       'privacy',
+  notifications: 'notifications',
+};
+
 export function SettingsHub({ initialProfile, initialTab }: SettingsHubProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   useEffect(() => {
     const param = searchParams.get('tab');
@@ -53,9 +64,7 @@ export function SettingsHub({ initialProfile, initialTab }: SettingsHubProps) {
 
   const selectTab = (tab: SettingsTab) => {
     setActiveTab(tab);
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('tab', tab);
-    router.replace(`/dashboard/settings?${params.toString()}`, { scroll: false });
+    router.replace(`/dashboard/settings/${TAB_TO_SECTION[tab]}`, { scroll: false });
   };
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {

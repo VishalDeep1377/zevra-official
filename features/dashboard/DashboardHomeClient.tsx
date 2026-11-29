@@ -58,6 +58,19 @@ export default function DashboardHomeClient({
     e.currentTarget.style.setProperty('--my', `${y.toFixed(1)}%`);
   };
 
+  const handleVideoTilt = (e: PointerEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const x = ((e.clientX - rect.left) / rect.width - 0.5) * 10;   // ±5°
+    const y = ((e.clientY - rect.top)  / rect.height - 0.5) * -10;
+    e.currentTarget.style.transform =
+      `perspective(900px) rotateX(${y.toFixed(2)}deg) rotateY(${x.toFixed(2)}deg) scale3d(1.025,1.025,1.025)`;
+  };
+
+  const handleVideoTiltReset = (e: PointerEvent<HTMLElement>) => {
+    e.currentTarget.style.transform = '';
+  };
+
   return (
     <div className="zd-home-grid">
       {/* LEFT COLUMN (~60%): Welcome, Current Workspace, 8-Pillar Workspace Hub */}
@@ -131,6 +144,8 @@ export default function DashboardHomeClient({
         <section
           className="zd-glass zd-core-stage zd-core-stage--video zd-stagger"
           aria-label="ZEVRA Core Showcase"
+          onPointerMove={handleVideoTilt}
+          onPointerLeave={handleVideoTiltReset}
         >
           <video
             className="zd-core-video"
