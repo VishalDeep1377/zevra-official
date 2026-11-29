@@ -11,6 +11,9 @@ import {
   MoreHorizontal,
 } from 'lucide-react';
 import { PILLARS } from '@/lib/pillars/registry';
+import type { UserTokenQuota } from '@/lib/quota/types';
+import type { VaultQuotaSummary } from '@/lib/vault/quota';
+import type { KnowledgeVaultItem } from '@/features/vault/types';
 import ActiveJourneyHub from './ActiveJourneyHub';
 import type { DashboardProfile, DashboardWorkspace, PillarActivityLog } from './types';
 
@@ -19,6 +22,9 @@ interface DashboardHomeClientProps {
   workspace: DashboardWorkspace;
   logs: PillarActivityLog[];
   totalActivityCount: number;
+  tokenQuota: UserTokenQuota | null;
+  vaultQuota: VaultQuotaSummary | null;
+  vaultItems: KnowledgeVaultItem[];
 }
 
 export default function DashboardHomeClient({
@@ -26,11 +32,22 @@ export default function DashboardHomeClient({
   workspace,
   logs,
   totalActivityCount,
+  tokenQuota,
+  vaultQuota,
+  vaultItems,
 }: DashboardHomeClientProps) {
   const [activeStageIndex, setActiveStageIndex] = useState(0);
 
   const activePillar = PILLARS[activeStageIndex] ?? PILLARS[0];
   const displayName = profile.full_name || profile.username || 'Builder';
+
+  const tokensLeftLabel = tokenQuota
+    ? `${(tokenQuota.remaining / 1000).toFixed(1)}k`
+    : 'Ready';
+
+  const vaultMbLabel = vaultQuota
+    ? `${(vaultQuota.usedBytes / (1024 * 1024)).toFixed(2)} MB`
+    : '0.00 MB';
 
   const handleSheenMove = (e: PointerEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -43,7 +60,7 @@ export default function DashboardHomeClient({
 
   return (
     <div className="zd-home-grid">
-      {/* LEFT COLUMN (~60%): Welcome, Current Workspace, Active Journey Hub */}
+      {/* LEFT COLUMN (~60%): Welcome, Current Workspace, 8-Pillar Workspace Hub */}
       <div className="zd-bento-left">
         {/* Card A: Compact Welcome Glass Header */}
         <section
@@ -61,9 +78,22 @@ export default function DashboardHomeClient({
               <span className="zd-pill">ROLE: {profile.role.toUpperCase()}</span>
             </div>
           </div>
+
+          {/* Mobile-only inline ZEVRA Core Video inside Welcome card */}
+          <div className="zd-welcome-mobile-video" aria-label="ZEVRA Core Showcase">
+            <video
+              className="zd-core-video zd-core-video--mobile"
+              src="/videos/zevra-core.mp4"
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+            />
+          </div>
         </section>
 
-        {/* Card B: Current Workspace Strip */}
+        {/* Card B: Quick Jump to Selected Pillar */}
         <Link
           href={activePillar.route}
           className="zd-glass zd-glass--sheen zd-project-strip zd-stagger"
@@ -71,9 +101,11 @@ export default function DashboardHomeClient({
         >
           <div className="zd-project-strip__info">
             <span className="zd-eyebrow" style={{ marginBottom: 2 }}>
-              CURRENT WORKSPACE · {workspace.slug}
+              {workspace.name.toUpperCase()} · PILLAR {activePillar.number}
             </span>
-            <strong className="zd-project-strip__name">{workspace.name}</strong>
+            <strong className="zd-project-strip__name">
+              {activePillar.name} — {activePillar.subtitle}
+            </strong>
           </div>
           <div className="zd-project-strip__right">
             <span className="zd-project-strip__cta">
@@ -82,15 +114,18 @@ export default function DashboardHomeClient({
           </div>
         </Link>
 
-        {/* Card C: Split 2-Pane Active Journey & Project Workspace Hub */}
+        {/* Card C: Split 2-Pane 8-Pillar Workspace Hub */}
         <ActiveJourneyHub
           activeStageIndex={activeStageIndex}
           onSelectStage={setActiveStageIndex}
           logs={logs}
+          tokenQuota={tokenQuota}
+          vaultQuota={vaultQuota}
+          vaultItems={vaultItems}
         />
       </div>
 
-      {/* RIGHT COLUMN (~40%): Full-bleed Core Video + Recent Metrics Dock */}
+      {/* RIGHT COLUMN (~40%): Full-bleed Core Video + Live Metrics Dock */}
       <div className="zd-bento-right">
         {/* Card D: ZEVRA Core Video Stage */}
         <section
@@ -108,11 +143,11 @@ export default function DashboardHomeClient({
           />
         </section>
 
-        {/* Card E: Compact RECENT METRICS & PIPELINE Glass Dock */}
-        <section className="zd-glass zd-metrics-dock zd-stagger" aria-label="Recent Metrics and Pipeline">
+        {/* Card E: Compact LIVE METRICS & QUICK LINKS Glass Dock */}
+        <section className="zd-glass zd-metrics-dock zd-stagger" aria-label="Workspace Telemetry">
           <div className="zd-metrics-dock__head">
             <span className="zd-eyebrow" style={{ marginBottom: 0 }}>
-              RECENT METRICS &amp; PIPELINE
+              LIVE WORKSPACE TELEMETRY
             </span>
             <Link
               href="/dashboard/vault"
@@ -124,45 +159,43 @@ export default function DashboardHomeClient({
           </div>
 
           <div className="zd-metrics-row">
-            <div className="zd-metric-cell">
-              <span className="zd-metric-cell__icon">
-                <Activity size={14} aria-hidden="true" />
-              </span>
-              <div className="zd-metric-cell__copy">
-                <strong>{totalActivityCount > 0 ? totalActivityCount : 'Ready'}</strong>
-                <span>Activity logs</span>
-              </div>
-            </div>
-
-            <div className="zd-metric-cell">
+            <Link href="/dashboard/intelligence" className="zd-metric-cell zd-metric-cell--link">
               <span className="zd-metric-cell__icon zd-metric-cell__icon--sync">
                 <Gauge size={14} aria-hidden="true" />
               </span>
               <div className="zd-metric-cell__copy">
-                <strong>
-                  <span className="zd-sync-dot" aria-hidden="true" /> Live
-                </strong>
-                <span>Sync latency</span>
+                <strong>{tokensLeftLabel}</strong>
+                <span>Tokens left</span>
               </div>
-            </div>
+            </Link>
 
             <Link href="/dashboard/vault" className="zd-metric-cell zd-metric-cell--link">
               <span className="zd-metric-cell__icon">
                 <FolderLock size={14} aria-hidden="true" />
               </span>
               <div className="zd-metric-cell__copy">
-                <strong>Vault</strong>
-                <span>Knowledge Base</span>
+                <strong>{vaultQuota?.usedItems ?? vaultItems.length} items</strong>
+                <span>{vaultMbLabel}</span>
               </div>
             </Link>
 
-            <Link href="/dashboard/automation" className="zd-metric-cell zd-metric-cell--link">
+            <Link href="/dashboard/profile" className="zd-metric-cell zd-metric-cell--link">
+              <span className="zd-metric-cell__icon">
+                <Activity size={14} aria-hidden="true" />
+              </span>
+              <div className="zd-metric-cell__copy">
+                <strong>{totalActivityCount > 0 ? totalActivityCount : 'Ready'}</strong>
+                <span>Proof of work</span>
+              </div>
+            </Link>
+
+            <Link href="/dashboard/discovery" className="zd-metric-cell zd-metric-cell--link">
               <span className="zd-metric-cell__icon zd-metric-cell__icon--sync">
                 <Bot size={14} aria-hidden="true" />
               </span>
               <div className="zd-metric-cell__copy">
-                <strong>Agents</strong>
-                <span>Agent workflows</span>
+                <strong>7-Agent</strong>
+                <span>Tool Finder</span>
               </div>
             </Link>
           </div>

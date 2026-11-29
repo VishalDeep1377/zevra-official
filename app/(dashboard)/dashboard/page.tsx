@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { getDashboardContext } from '@/lib/dashboard/context';
+import { getUserQuota } from '@/lib/quota/user-token-quota';
+import { getUserVaultItems } from '@/features/vault/services/vault-repository';
 import DashboardHomeClient from '@/features/dashboard/DashboardHomeClient';
 import type { PillarActivityLog } from '@/features/dashboard/types';
 
@@ -7,13 +9,22 @@ export default async function DashboardHubPage() {
   const { userId, profile, workspace } = await getDashboardContext();
   const supabase = await createClient();
 
-  const { data: logsData, count } = await supabase
-    .from('pillar_activity_logs')
-    .select('id, pillar_key, action, metadata, created_at', { count: 'exact' })
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(20);
+  const [
+    { data: authData },
+    { data: logsData, count },
+    vaultResult,
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase
+      .from('pillar_activity_logs')
+      .select('id, pillar_key, action, metadata, created_at', { count: 'exact' })
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(40),
+    getUserVaultItems(userId, { limit: 16 }),
+  ]);
 
+  const tokenQuota = authData.user ? await getUserQuota(authData.user) : null;
   const logs = (logsData ?? []) as PillarActivityLog[];
 
   return (
@@ -22,6 +33,9 @@ export default async function DashboardHubPage() {
       workspace={workspace}
       logs={logs}
       totalActivityCount={count ?? logs.length}
+      tokenQuota={tokenQuota}
+      vaultQuota={vaultResult.quota}
+      vaultItems={vaultResult.items}
     />
   );
 }

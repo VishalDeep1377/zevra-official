@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 import {
   ArrowUpRight,
@@ -12,63 +12,143 @@ import {
   Terminal,
 } from 'lucide-react';
 import { PILLARS } from '@/lib/pillars/registry';
+import type { UserTokenQuota } from '@/lib/quota/types';
+import type { VaultQuotaSummary } from '@/lib/vault/quota';
+import type { KnowledgeVaultItem } from '@/features/vault/types';
 import type { PillarActivityLog } from './types';
 
-const JOURNEY_STEPS = [
-  { step: '01', label: 'Research ideas', pillarKey: 'intelligence' },
-  { step: '02', label: 'Source model', pillarKey: 'discovery' },
-  { step: '03', label: 'Draft database', pillarKey: 'learning' },
-  { step: '04', label: 'Code live', pillarKey: 'development' },
-  { step: '05', label: 'Creativity', pillarKey: 'creativity' },
-  { step: '06', label: 'Automation pipeline', pillarKey: 'research' },
-  { step: '07', label: 'Team matchmaker', pillarKey: 'automation' },
-  { step: '08', label: 'Publish & ship', pillarKey: 'community' },
-] as const;
+function formatActionLabel(action: string): string {
+  const map: Record<string, string> = {
+    saved_to_vault: 'Saved item to Knowledge Vault',
+    intelligence_command_chat: 'Ran AI Command Chat',
+    intelligence_compare: 'Compared AI Models',
+    intelligence_verify: 'Verified AI Claims',
+    discovery_agent_run: 'Ran 7-Agent Tool Matchmaker',
+    career_exported_to_vault: 'Exported Career Plan to Vault',
+    career_audit: 'Completed Career Portfolio Audit',
+    community_project_created: 'Published Project Showcase',
+    community_post_created: 'Posted to Community Pulse',
+  };
+  if (map[action]) return map[action];
+  return action
+    .split('_')
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
 
-const ANALYTICS_CURVES = [
-  { gold: 'M 0 46 Q 28 24, 58 34 T 118 18 T 170 24', blue: 'M 0 52 Q 36 44, 68 30 T 124 34 T 170 14', b1: 88, b2: 52 },
-  { gold: 'M 0 40 Q 30 48, 64 26 T 120 28 T 170 12', blue: 'M 0 48 Q 32 30, 72 38 T 128 22 T 170 26', b1: 76, b2: 64 },
-  { gold: 'M 0 50 Q 25 28, 60 22 T 116 32 T 170 16', blue: 'M 0 44 Q 40 20, 76 34 T 130 18 T 170 28', b1: 92, b2: 48 },
-  { gold: 'M 0 48 Q 34 32, 62 40 T 112 16 T 170 22', blue: 'M 0 38 Q 30 48, 70 26 T 124 30 T 170 12', b1: 100, b2: 42 },
-  { gold: 'M 0 42 Q 28 18, 66 30 T 122 22 T 170 14', blue: 'M 0 50 Q 38 38, 74 20 T 126 36 T 170 20', b1: 84, b2: 68 },
-  { gold: 'M 0 46 Q 32 36, 60 18 T 118 28 T 170 10', blue: 'M 0 42 Q 28 26, 68 40 T 124 20 T 170 24', b1: 79, b2: 73 },
-  { gold: 'M 0 38 Q 30 22, 64 34 T 120 14 T 170 20', blue: 'M 0 48 Q 34 36, 72 24 T 128 32 T 170 16', b1: 95, b2: 61 },
-  { gold: 'M 0 44 Q 26 34, 58 20 T 114 26 T 170 8', blue: 'M 0 50 Q 32 22, 70 32 T 126 16 T 170 18', b1: 98, b2: 86 },
-] as const;
+function formatRelativeTime(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diffMs / 60_000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
+function buildActivitySvgPath(logs: PillarActivityLog[], pillarKey: string): {
+  allPath: string;
+  pillarPath: string;
+} {
+  // Bucket last 7 days (oldest -> newest)
+  const now = new Date();
+  const dayKeys: string[] = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(now.getDate() - i);
+    dayKeys.push(d.toISOString().slice(0, 10));
+  }
+
+  const allCounts = dayKeys.map(
+    (dk) => logs.filter((l) => l.created_at.slice(0, 10) === dk).length
+  );
+  const pillarCounts = dayKeys.map(
+    (dk) =>
+      logs.filter((l) => l.created_at.slice(0, 10) === dk && l.pillar_key === pillarKey).length
+  );
+
+  const maxAll = Math.max(3, ...allCounts);
+  const maxPillar = Math.max(2, ...pillarCounts);
+
+  const toPath = (counts: number[], maxVal: number) => {
+    const pts = counts.map((c, idx) => {
+      const x = Math.round((idx / 6) * 170);
+      const y = Math.round(52 - (c / maxVal) * 40);
+      return [x, y] as const;
+    });
+    let d = `M ${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++) {
+      const [px, py] = pts[i - 1];
+      const [cx, cy] = pts[i];
+      const mx = Math.round((px + cx) / 2);
+      d += ` Q ${mx} ${py}, ${cx} ${cy}`;
+    }
+    return d;
+  };
+
+  return {
+    allPath: toPath(allCounts, maxAll),
+    pillarPath: toPath(pillarCounts, maxPillar),
+  };
+}
 
 interface ActiveJourneyHubProps {
   activeStageIndex: number;
   onSelectStage: (index: number) => void;
   logs: PillarActivityLog[];
+  tokenQuota: UserTokenQuota | null;
+  vaultQuota: VaultQuotaSummary | null;
+  vaultItems: KnowledgeVaultItem[];
 }
 
 export default function ActiveJourneyHub({
   activeStageIndex,
   onSelectStage,
   logs,
+  tokenQuota,
+  vaultQuota,
+  vaultItems,
 }: ActiveJourneyHubProps) {
-  const [selectedModIdx, setSelectedModIdx] = useState(0);
+  const activePillar = PILLARS[activeStageIndex] ?? PILLARS[0];
 
-  const activeStep = JOURNEY_STEPS[activeStageIndex] ?? JOURNEY_STEPS[0];
-  const activePillar =
-    PILLARS.find((p) => p.key === activeStep.pillarKey) ?? PILLARS[0];
+  const pillarLogs = useMemo(
+    () => logs.filter((l) => l.pillar_key === activePillar.key).slice(0, 2),
+    [logs, activePillar.key]
+  );
 
-  const pillarLogs = logs
-    .filter((l) => l.pillar_key === activePillar.key)
-    .slice(0, 2);
+  const pillarVaultItems = useMemo(
+    () =>
+      vaultItems
+        .filter((i) => (i.pillar_key ?? i.source_pillar) === activePillar.key)
+        .slice(0, 4),
+    [vaultItems, activePillar.key]
+  );
 
-  const curve = ANALYTICS_CURVES[activeStageIndex] ?? ANALYTICS_CURVES[0];
-  const modules = activePillar.subModules;
-  const activeModule = modules[selectedModIdx % modules.length] ?? modules[0];
+  const { allPath, pillarPath } = useMemo(
+    () => buildActivitySvgPath(logs, activePillar.key),
+    [logs, activePillar.key]
+  );
+
+  const tokenRemainingPct = tokenQuota
+    ? Math.max(0, Math.min(100, Math.round((tokenQuota.remaining / tokenQuota.tokenLimit) * 100)))
+    : 100;
+
+  const vaultUsedPct = vaultQuota
+    ? Math.max(0, Math.min(100, Math.round(vaultQuota.percentUsed)))
+    : 0;
+
+  const pillarSavedCount = vaultQuota?.byPillar?.[activePillar.key]?.count ?? pillarVaultItems.length;
 
   return (
     <section
       className="zd-glass zd-journey-hub zd-stagger"
-      aria-label="Active Journey and Project Workspace"
+      aria-label="8-Pillar Workspace Hub"
     >
       <div className="zd-journey-hub__head">
         <span className="zd-eyebrow" style={{ marginBottom: 0 }}>
-          ACTIVE JOURNEY &amp; PROJECT WORKSPACE
+          WORKSPACE HUB · 8 CORE PILLARS
         </span>
         <Link
           href={activePillar.route}
@@ -81,24 +161,25 @@ export default function ActiveJourneyHub({
       </div>
 
       <div className="zd-journey-split">
-        {/* Left Pane (~36%): Tight Connected Vertical Stepper */}
-        <div className="zd-stepper" role="tablist" aria-label="ZEVRA Pipeline Stages">
-          {JOURNEY_STEPS.map((stage, idx) => {
+        {/* Left Pane (~36%): Live 8-Pillar Selector */}
+        <div className="zd-stepper" role="tablist" aria-label="ZEVRA 8 Pillars">
+          {PILLARS.map((pillar, idx) => {
             const isSelected = idx === activeStageIndex;
+            const savedCount = vaultQuota?.byPillar?.[pillar.key]?.count ?? 0;
             return (
               <button
-                key={stage.step}
+                key={pillar.key}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
                 className={`zd-stepper__item${isSelected ? ' is-active' : ''}`}
-                onClick={() => {
-                  onSelectStage(idx);
-                  setSelectedModIdx(0);
-                }}
+                onClick={() => onSelectStage(idx)}
               >
-                <span className="zd-stepper__num">{stage.step}</span>
-                <span className="zd-stepper__label">{stage.label}</span>
+                <span className="zd-stepper__num">{pillar.number}</span>
+                <span className="zd-stepper__label">
+                  {pillar.name}
+                  {savedCount > 0 ? ` (${savedCount})` : ''}
+                </span>
               </button>
             );
           })}
@@ -114,9 +195,18 @@ export default function ActiveJourneyHub({
             </span>
             <div className="zd-mini-win__actions">
               <Link
+                href={`/dashboard/vault/${activePillar.key}`}
+                className="zd-mini-win__icon"
+                aria-label={`${activePillar.name} Vault`}
+                title={`Open ${activePillar.name} Vault`}
+              >
+                <FolderOpen size={12} />
+              </Link>
+              <Link
                 href="/dashboard/settings"
                 className="zd-mini-win__icon"
                 aria-label="Workspace settings"
+                title="Settings"
               >
                 <Settings size={12} />
               </Link>
@@ -124,6 +214,7 @@ export default function ActiveJourneyHub({
                 type="button"
                 className="zd-mini-win__icon"
                 aria-label="Open command palette"
+                title="Search web or ZEVRA"
                 onClick={() => window.dispatchEvent(new CustomEvent('zevra:open-command'))}
               >
                 <Columns2 size={12} />
@@ -139,31 +230,47 @@ export default function ActiveJourneyHub({
             </div>
           </div>
 
-          {/* Top Split Area: Mini Files + AI Chat / Command Log */}
+          {/* Top Split Area: Saved Vault Items + Live Activity */}
           <div className="zd-mini-win__split">
             <div className="zd-mini-files">
               <div className="zd-mini-files__head">
                 <FolderOpen size={11} aria-hidden="true" />
-                <span>Mini Files</span>
+                <span>Vault · {activePillar.name}</span>
               </div>
               <div className="zd-mini-files__list">
-                {modules.map((mod, idx) => (
-                  <button
-                    key={mod.title}
-                    type="button"
-                    className={`zd-mini-file${idx === selectedModIdx % modules.length ? ' is-active' : ''}`}
-                    onClick={() => setSelectedModIdx(idx)}
-                  >
-                    <FileCode2 size={11} aria-hidden="true" />
-                    <span>{mod.title}</span>
-                  </button>
-                ))}
+                {pillarVaultItems.length > 0 ? (
+                  pillarVaultItems.map((item) => (
+                    <Link
+                      key={item.id}
+                      href={`/dashboard/vault/${activePillar.key}`}
+                      className="zd-mini-file"
+                      style={{ textDecoration: 'none' }}
+                      title={item.title}
+                    >
+                      <FileCode2 size={11} aria-hidden="true" />
+                      <span>{item.title}</span>
+                    </Link>
+                  ))
+                ) : (
+                  activePillar.subModules.slice(0, 3).map((mod) => (
+                    <Link
+                      key={mod.title}
+                      href={activePillar.route}
+                      className="zd-mini-file"
+                      style={{ textDecoration: 'none' }}
+                      title={mod.description}
+                    >
+                      <FileCode2 size={11} aria-hidden="true" />
+                      <span>{mod.title}</span>
+                    </Link>
+                  ))
+                )}
               </div>
             </div>
 
             <div className="zd-mini-console">
               <div className="zd-mini-console__head">
-                <span>AI Chat / Command log</span>
+                <span>Recent Activity</span>
                 <Terminal size={11} aria-hidden="true" />
               </div>
 
@@ -171,54 +278,62 @@ export default function ActiveJourneyHub({
                 {pillarLogs.length > 0 ? (
                   pillarLogs.map((log) => (
                     <div key={log.id} className="zd-mini-console__entry">
-                      <strong>{activePillar.subtitle}</strong>
-                      <p>{log.action}</p>
+                      <strong>{formatActionLabel(log.action)}</strong>
+                      <p>{formatRelativeTime(log.created_at)}</p>
                     </div>
                   ))
                 ) : (
                   <>
                     <div className="zd-mini-console__entry">
-                      <strong>{activeModule.title}</strong>
-                      <p>{activeModule.description}</p>
+                      <strong>{activePillar.subtitle}</strong>
+                      <p>{activePillar.description}</p>
                     </div>
-                    <button
-                      type="button"
+                    <Link
+                      href={activePillar.route}
                       className="zd-mini-console__prompt"
-                      onClick={() =>
-                        window.dispatchEvent(new CustomEvent('zevra:open-command'))
-                      }
+                      style={{ textDecoration: 'none' }}
                     >
-                      <span>Ask ZEVRA in {activePillar.name}...</span>
-                      <kbd>⌘K</kbd>
-                    </button>
+                      <span>Launch {activePillar.name}</span>
+                      <ArrowUpRight size={12} />
+                    </Link>
                   </>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Bottom 2-Card Telemetry Row */}
+          {/* Bottom 2-Card Telemetry Row (Real Data) */}
           <div className="zd-mini-win__telemetry">
             <div className="zd-mini-tel-card">
-              <span className="zd-mini-tel-card__title">Pipeline build</span>
+              <span className="zd-mini-tel-card__title">Live Usage &amp; Storage</span>
               <div className="zd-mini-bar-row">
-                <span>Stage</span>
-                <span>{curve.b1}%</span>
+                <span>AI Tokens</span>
+                <span>
+                  {tokenQuota
+                    ? `${(tokenQuota.remaining / 1000).toFixed(1)}k / ${(tokenQuota.tokenLimit / 1000).toFixed(0)}k`
+                    : `${tokenRemainingPct}%`}
+                </span>
               </div>
               <div className="zd-mini-bar">
-                <span className="zd-mini-bar__fill zd-mini-bar__fill--blue" style={{ width: `${curve.b1}%` }} />
+                <span
+                  className="zd-mini-bar__fill zd-mini-bar__fill--blue"
+                  style={{ width: `${tokenRemainingPct}%` }}
+                />
               </div>
               <div className="zd-mini-bar-row">
-                <span>Readiness</span>
-                <span>{curve.b2}%</span>
+                <span>Vault Items</span>
+                <span>{pillarSavedCount} saved · {vaultUsedPct}%</span>
               </div>
               <div className="zd-mini-bar">
-                <span className="zd-mini-bar__fill zd-mini-bar__fill--gold" style={{ width: `${curve.b2}%` }} />
+                <span
+                  className="zd-mini-bar__fill zd-mini-bar__fill--gold"
+                  style={{ width: `${Math.max(vaultUsedPct, pillarSavedCount > 0 ? 8 : 0)}%` }}
+                />
               </div>
             </div>
 
             <div className="zd-mini-tel-card">
-              <span className="zd-mini-tel-card__title">Visual analytics</span>
+              <span className="zd-mini-tel-card__title">7-Day Activity</span>
               <svg
                 className="zd-mini-chart"
                 viewBox="0 0 170 60"
@@ -235,10 +350,10 @@ export default function ActiveJourneyHub({
                     <stop offset="100%" stopColor="#4f8cff" stopOpacity="0" />
                   </linearGradient>
                 </defs>
-                <path d={`${curve.blue} L 170 60 L 0 60 Z`} fill="url(#zdChartBlue)" />
-                <path d={curve.blue} fill="none" stroke="#5ba2ff" strokeWidth="1.6" />
-                <path d={`${curve.gold} L 170 60 L 0 60 Z`} fill="url(#zdChartGold)" />
-                <path d={curve.gold} fill="none" stroke="#f3d69b" strokeWidth="1.8" />
+                <path d={`${allPath} L 170 60 L 0 60 Z`} fill="url(#zdChartBlue)" />
+                <path d={allPath} fill="none" stroke="#5ba2ff" strokeWidth="1.6" />
+                <path d={`${pillarPath} L 170 60 L 0 60 Z`} fill="url(#zdChartGold)" />
+                <path d={pillarPath} fill="none" stroke="#f3d69b" strokeWidth="1.8" />
               </svg>
             </div>
           </div>

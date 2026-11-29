@@ -1284,6 +1284,31 @@
   gap: 8px;
 }
 
+.zd-welcome-mobile-video {
+  display: none;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #04070f;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: 4px;
+}
+
+.zd-core-video--mobile {
+  min-height: 0;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  max-height: 280px;
+}
+
+@media (max-width: 768px) {
+  .zd-welcome-mobile-video {
+    display: block;
+  }
+  .zd-bento-right .zd-core-stage--video {
+    display: none;
+  }
+}
+
 .zd-pulse-dot {
   width: 6px;
   height: 6px;
@@ -1575,6 +1600,13 @@
   font-size: 0.65rem;
   font-weight: 700;
   color: #8a95ad;
+  min-width: 0;
+}
+
+.zd-mini-files__head span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .zd-mini-files__list {
@@ -1718,9 +1750,23 @@
 
 .zd-mini-bar-row {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 0.64rem;
   color: #8a95ad;
+  min-width: 0;
+}
+
+.zd-mini-bar-row span:first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zd-mini-bar-row span:last-child {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .zd-mini-bar {
