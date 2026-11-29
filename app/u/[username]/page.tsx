@@ -105,6 +105,7 @@ export default async function PublicProfilePage({
             initialProfile={result.profile}
             stats={result.streak}
             isOwner={user?.id === result.profile.id}
+            verifiedBadges={result.verifiedBadges}
           />
         )}
       </div>

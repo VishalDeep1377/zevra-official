@@ -1278,3 +1278,126 @@
     transform: none !important;
   }
 }
+
+/* ── Verified Skill Badges (MemberIdCard3D + ProofOfWorkCard) ──────────────── */
+.zd-prof-card-verified-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+  max-width: 100%;
+}
+
+.zd-prof-verified-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.67rem;
+  font-weight: 640;
+  color: #fde68a;
+  background: rgba(232, 198, 132, 0.14);
+  border: 1px solid rgba(232, 198, 132, 0.34);
+  max-width: 150px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zd-prof-verified-chip.is-more {
+  color: rgba(226, 232, 240, 0.85);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.zd-prof-verified-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.zd-prof-verified-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.zd-prof-verified-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 680;
+  color: #f3d79b;
+  letter-spacing: 0.02em;
+}
+
+.zd-prof-verified-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.zd-prof-verified-badge-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(232, 198, 132, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zd-prof-verified-badge-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zd-prof-verified-badge-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(232, 198, 132, 0.16);
+  border: 1px solid rgba(232, 198, 132, 0.35);
+  color: #f3d79b;
+  flex-shrink: 0;
+}
+
+.zd-prof-verified-badge-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.zd-prof-verified-badge-name {
+  font-size: 0.78rem;
+  font-weight: 660;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zd-prof-verified-badge-event {
+  font-size: 0.68rem;
+  color: rgba(148, 163, 184, 0.86);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zd-prof-verified-badge-desc {
+  margin: 0;
+  font-size: 0.72rem;
+  color: rgba(203, 213, 225, 0.8);
+  line-height: 1.45;
+}

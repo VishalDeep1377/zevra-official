@@ -5,6 +5,7 @@ export { EditProfileDrawer } from './components/EditProfileDrawer';
 export {
   getBuilderProfile,
   getPublicBuilderProfile,
+  getVerifiedBadgesForUser,
 } from './services/profile-repository';
 export {
   aggregateUserStreak,
@@ -21,4 +22,5 @@ export type {
   PublicBuilderProfile,
   SocialLinks,
   StreakStats,
+  VerifiedBadge,
 } from './types';

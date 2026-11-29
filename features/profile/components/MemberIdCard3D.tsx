@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
+  Award,
   Globe,
   QrCode,
   RotateCcw,
@@ -31,7 +32,7 @@ function XIcon({ size = 14 }: { size?: number }) {
     </svg>
   );
 }
-import type { AvailabilityStatus, PublicBuilderProfile } from '../types';
+import type { AvailabilityStatus, PublicBuilderProfile, VerifiedBadge } from '../types';
 
 const AVAILABILITY_META: Record<
   AvailabilityStatus,
@@ -302,9 +303,14 @@ export async function exportMemberCardPng(
 interface MemberIdCard3DProps {
   profile: PublicBuilderProfile;
   publicUrl: string;
+  verifiedBadges?: VerifiedBadge[];
 }
 
-export function MemberIdCard3D({ profile, publicUrl }: MemberIdCard3DProps) {
+export function MemberIdCard3D({
+  profile,
+  publicUrl,
+  verifiedBadges = [],
+}: MemberIdCard3DProps) {
   const [isFlipped, setIsFlipped] = useState(false);
   const [qrSvg, setQrSvg] = useState<string>('');
   const [imgFailed, setImgFailed] = useState(false);
@@ -445,6 +451,26 @@ export function MemberIdCard3D({ profile, publicUrl }: MemberIdCard3DProps) {
                   {formatMemberNumber(profile.member_number)}
                 </span>
               </div>
+
+              {verifiedBadges.length > 0 && (
+                <div className="zd-prof-card-verified-strip" aria-label="Verified Skill Badges">
+                  {verifiedBadges.slice(0, 3).map((badge) => (
+                    <span
+                      key={badge.id}
+                      className="zd-prof-verified-chip"
+                      title={badge.description || badge.name}
+                    >
+                      <Award size={11} />
+                      <span>{badge.name}</span>
+                    </span>
+                  ))}
+                  {verifiedBadges.length > 3 && (
+                    <span className="zd-prof-verified-chip is-more">
+                      +{verifiedBadges.length - 3}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="zd-prof-id-bottom">

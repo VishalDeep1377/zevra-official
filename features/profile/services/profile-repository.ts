@@ -9,6 +9,7 @@ import type {
   PublicBuilderProfile,
   SocialLinks,
   StreakStats,
+  VerifiedBadge,
 } from '../types';
 import { aggregateUserStreak } from './streak-engine';
 
@@ -107,7 +108,7 @@ export type PublicProfileLoadResult =
   | { status: 'not_found' }
   | { status: 'private' }
   | { status: 'club_only_requires_auth'; username: string }
-  | { status: 'ok'; profile: PublicBuilderProfile; streak: StreakStats };
+  | { status: 'ok'; profile: PublicBuilderProfile; streak: StreakStats; verifiedBadges: import('../types').VerifiedBadge[] };
 
 export async function getPublicBuilderProfile(
   rawUsername: string,
@@ -140,5 +141,55 @@ export async function getPublicBuilderProfile(
   }
 
   const streak = await aggregateUserStreak(profile.id, { useAdmin: true });
-  return { status: 'ok', profile, streak };
+  const verifiedBadges = await getVerifiedBadgesForUser(profile.id, { useAdmin: true });
+
+  return { status: 'ok', profile, streak, verifiedBadges };
+}
+
+export async function getVerifiedBadgesForUser(
+  userId: string,
+  options?: { useAdmin?: boolean }
+): Promise<VerifiedBadge[]> {
+  try {
+    const admin = options?.useAdmin ? getAdminClientOrNull() : null;
+    const client = admin ?? (await createClient());
+
+    const { data: rawBadges, error } = await client
+      .from('community_verified_badges')
+      .select('id, user_id, slug, name, description, event_id, submission_id, minted_at')
+      .eq('user_id', userId)
+      .order('minted_at', { ascending: false });
+
+    if (error || !rawBadges || rawBadges.length === 0) {
+      return [];
+    }
+
+    const eventIds = Array.from(
+      new Set(rawBadges.map((b) => b.event_id as string | null).filter(Boolean))
+    ) as string[];
+    const eventTitleMap = new Map<string, string>();
+    if (eventIds.length > 0) {
+      const { data: evs } = await client
+        .from('community_events')
+        .select('id, title')
+        .in('id', eventIds);
+      for (const ev of evs ?? []) {
+        eventTitleMap.set(String(ev.id), String(ev.title));
+      }
+    }
+
+    return rawBadges.map((row) => ({
+      id: String(row.id),
+      user_id: String(row.user_id),
+      slug: String(row.slug),
+      name: String(row.name),
+      description: (row.description as string | null) ?? null,
+      event_id: (row.event_id as string | null) ?? null,
+      submission_id: (row.submission_id as string | null) ?? null,
+      minted_at: String(row.minted_at),
+      event_title: row.event_id ? eventTitleMap.get(String(row.event_id)) ?? null : null,
+    }));
+  } catch {
+    return [];
+  }
 }

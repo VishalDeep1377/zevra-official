@@ -1,15 +1,20 @@
 'use client';
 
-import { useState, type MouseEvent } from 'react';
+import { useState, useEffect, useRef, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  Briefcase,
   ChevronLeft,
   ChevronRight,
+  Flame,
   FolderLock,
+  GitPullRequest,
   LayoutGrid,
   Settings,
+  Trophy,
+  Users,
 } from 'lucide-react';
 import SafeImage from '@/components/SafeImage';
 import { PILLARS } from '@/lib/pillars/registry';
@@ -30,6 +35,15 @@ interface FloatingTooltipState {
   left: number;
 }
 
+/** The 5 Community sub-routes shown in the hover flyout */
+const COMMUNITY_ROUTES = [
+  { href: '/dashboard/community/pulse',   label: 'Pulse',   sub: 'Showcases, Ship Logs & Q&A',           icon: Flame },
+  { href: '/dashboard/community/squads',  label: 'Squads',  sub: 'Collab Board & AI Matchmaker',          icon: Users },
+  { href: '/dashboard/community/mentors', label: 'Mentor',  sub: '1:1 Mentors & Code Reviews',            icon: GitPullRequest },
+  { href: '/dashboard/community/arena',   label: 'Arena',   sub: 'Hackathons & Skill Badges',             icon: Trophy },
+  { href: '/dashboard/community/studio',  label: 'Studio',  sub: 'Career AI, Mock Interviews & Roadmaps', icon: Briefcase },
+] as const;
+
 export default function SidebarNav({
   collapsed,
   onToggleCollapse,
@@ -39,8 +53,19 @@ export default function SidebarNav({
   const pathname = usePathname();
   const [tooltip, setTooltip] = useState<FloatingTooltipState | null>(null);
 
+  // SSR-safe mounted flag for createPortal (Refinement #3)
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+
+  // Community flyout state
+  const [flyoutOpen, setFlyoutOpen] = useState(false);
+  const [flyoutPos, setFlyoutPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const triggerRef = useRef<HTMLAnchorElement | HTMLDivElement | null>(null);
+
   const isCompact = collapsed && !mobileOpen;
 
+  // ── Tooltip helpers (compact rail) ──────────────────────────────────────
   const showTooltip = (
     e: MouseEvent<HTMLElement>,
     title: string,
@@ -59,6 +84,59 @@ export default function SidebarNav({
   };
 
   const hideTooltip = () => setTooltip(null);
+
+  // ── Community flyout helpers ─────────────────────────────────────────────
+  const openFlyout = (triggerEl: HTMLElement) => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    const rect = triggerEl.getBoundingClientRect();
+    const top = Math.min(
+      rect.top - 12,
+      window.innerHeight - 320 - 16   // 320 ≈ flyout height estimate
+    );
+    setFlyoutPos({ top: Math.max(8, top), left: rect.right + 10 });
+    setFlyoutOpen(true);
+  };
+
+  const scheduleFlyoutClose = () => {
+    closeTimerRef.current = setTimeout(() => {
+      setFlyoutOpen(false);
+    }, 150);
+  };
+
+  const cancelFlyoutClose = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  // Keyboard: close flyout on Escape
+  useEffect(() => {
+    if (!flyoutOpen) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setFlyoutOpen(false);
+        (triggerRef.current as HTMLElement | null)?.focus();
+      }
+    };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [flyoutOpen]);
+
+  // Click-dismiss for flyout (Refinement #3)
+  const handleFlyoutLinkClick = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setFlyoutOpen(false);
+    onCloseMobile();
+  };
+
+  const isCommunityActive = pathname.startsWith('/dashboard/community');
 
   return (
     <>
@@ -168,19 +246,38 @@ export default function SidebarNav({
           <div className={isCompact ? 'zd-dock-grid' : 'zd-pillar-list'}>
             {PILLARS.map((pillar) => {
               const isActive = pathname.startsWith(pillar.route);
+              const isCommunityPillar = pillar.key === 'community';
 
               if (isCompact) {
                 return (
                   <Link
                     key={pillar.key}
-                    href={pillar.route}
+                    href={isCommunityPillar ? '/dashboard/community/pulse' : pillar.route}
                     aria-label={`${pillar.number} ${pillar.name} — ${pillar.subtitle}`}
                     className={`zd-dock-tile${isActive ? ' is-active' : ''}`}
                     style={{ '--pillar-accent': pillar.accent } as React.CSSProperties}
-                    onMouseEnter={(e) =>
-                      showTooltip(e, `${pillar.number} · ${pillar.name}`, pillar.subtitle, pillar.accent)
-                    }
-                    onMouseLeave={hideTooltip}
+                    ref={isCommunityPillar ? (triggerRef as React.RefObject<HTMLAnchorElement>) : undefined}
+                    onMouseEnter={(e) => {
+                      if (isCommunityPillar) {
+                        cancelFlyoutClose();
+                        openFlyout(e.currentTarget);
+                        hideTooltip();
+                      } else {
+                        showTooltip(e, `${pillar.number} · ${pillar.name}`, pillar.subtitle, pillar.accent);
+                      }
+                    }}
+                    onMouseLeave={() => {
+                      if (isCommunityPillar) scheduleFlyoutClose();
+                      else hideTooltip();
+                    }}
+                    onFocus={(e) => {
+                      if (isCommunityPillar) openFlyout(e.currentTarget);
+                    }}
+                    onBlur={(e) => {
+                      if (isCommunityPillar && !e.relatedTarget?.closest?.('.zd-comm-flyout')) {
+                        scheduleFlyoutClose();
+                      }
+                    }}
                   >
                     <span className="zd-dock-tile__dot" aria-hidden="true" />
                     <span className="zd-dock-tile__num">{pillar.number}</span>
@@ -188,6 +285,62 @@ export default function SidebarNav({
                       <PillarIcon pillarKey={pillar.key} size={15} />
                     </span>
                   </Link>
+                );
+              }
+
+              // Expanded mode
+              if (isCommunityPillar) {
+                return (
+                  <div key={pillar.key}>
+                    {/* Community nav item — hover triggers flyout */}
+                    <Link
+                      href="/dashboard/community/pulse"
+                      className={`zd-nav-item${isActive ? ' is-active' : ''}`}
+                      style={{ '--pillar-accent': pillar.accent } as React.CSSProperties}
+                      ref={triggerRef as React.RefObject<HTMLAnchorElement>}
+                      onMouseEnter={(e) => {
+                        cancelFlyoutClose();
+                        openFlyout(e.currentTarget);
+                      }}
+                      onMouseLeave={scheduleFlyoutClose}
+                      onFocus={(e) => openFlyout(e.currentTarget)}
+                      onBlur={(e) => {
+                        if (!e.relatedTarget?.closest?.('.zd-comm-flyout')) {
+                          scheduleFlyoutClose();
+                        }
+                      }}
+                    >
+                      <span className="zd-nav-num">{pillar.number}</span>
+                      <span className="zd-nav-icon zd-nav-icon--orb" style={{ color: pillar.accent }}>
+                        <PillarIcon pillarKey={pillar.key} size={15} />
+                      </span>
+                      <span className="zd-nav-copy">
+                        <span className="zd-nav-label">{pillar.name}</span>
+                        <span className="zd-nav-sub">{pillar.subtitle}</span>
+                      </span>
+                      <ChevronRight size={13} className="zd-nav-chevron" aria-hidden="true" />
+                    </Link>
+
+                    {/* Mobile/non-collapsed inline accordion sub-list */}
+                    {mobileOpen && isCommunityActive && (
+                      <div className="zd-nav-sublist">
+                        {COMMUNITY_ROUTES.map((r) => {
+                          const SubIcon = r.icon;
+                          return (
+                            <Link
+                              key={r.href}
+                              href={r.href}
+                              className={`zd-nav-subitem${pathname.startsWith(r.href) ? ' is-active' : ''}`}
+                              onClick={handleFlyoutLinkClick}
+                            >
+                              <SubIcon size={13} aria-hidden="true" />
+                              <span>{r.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 );
               }
 
@@ -235,8 +388,8 @@ export default function SidebarNav({
         </div>
       </aside>
 
-      {tooltip &&
-        typeof document !== 'undefined' &&
+      {/* ── Generic compact-rail tooltip ── */}
+      {mounted && tooltip &&
         createPortal(
           <div
             className="zd-floating-tooltip zd-glass"
@@ -248,6 +401,48 @@ export default function SidebarNav({
           >
             <strong style={{ color: tooltip.accent || '#f3d69b' }}>{tooltip.title}</strong>
             <span>{tooltip.subtitle}</span>
+          </div>,
+          document.body
+        )}
+
+      {/* ── Community hover flyout popover ── */}
+      {mounted && flyoutOpen &&
+        createPortal(
+          <div
+            className="zd-comm-flyout zd-glass"
+            role="menu"
+            aria-label="08 Community sections"
+            style={{
+              position: 'fixed',
+              top: flyoutPos.top,
+              left: flyoutPos.left,
+              zIndex: 98,
+            }}
+            onMouseEnter={cancelFlyoutClose}
+            onMouseLeave={scheduleFlyoutClose}
+          >
+            <p className="zd-comm-flyout__label">08 · Community</p>
+            {COMMUNITY_ROUTES.map((r) => {
+              const SubIcon = r.icon;
+              const isActive = pathname.startsWith(r.href);
+              return (
+                <Link
+                  key={r.href}
+                  href={r.href}
+                  role="menuitem"
+                  className={`zd-comm-flyout__item${isActive ? ' is-active' : ''}`}
+                  onClick={handleFlyoutLinkClick}
+                >
+                  <span className="zd-comm-flyout__icon">
+                    <SubIcon size={14} aria-hidden="true" />
+                  </span>
+                  <span className="zd-comm-flyout__copy">
+                    <span className="zd-comm-flyout__title">{r.label}</span>
+                    <span className="zd-comm-flyout__sub">{r.sub}</span>
+                  </span>
+                </Link>
+              );
+            })}
           </div>,
           document.body
         )}

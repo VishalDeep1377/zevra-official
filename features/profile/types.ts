@@ -64,3 +64,17 @@ export interface StreakStats {
   monthLabels: MonthLabel[];
   pillarBreakdown: PillarBreakdownItem[];
 }
+
+// ── Verified Skill Badges from Arena ─────────────────────────────────────────
+
+export interface VerifiedBadge {
+  id: string;
+  user_id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  event_id: string | null;
+  submission_id: string | null;
+  minted_at: string;
+  event_title?: string | null;
+}

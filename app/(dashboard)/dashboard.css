@@ -641,6 +641,139 @@
 }
 
 /* ==========================================================================
+   COMMUNITY HOVER FLYOUT POPOVER (.zd-comm-flyout)
+   Portaled to document.body — fixed position, never clipped by sidebar overflow.
+   ========================================================================== */
+.zd-comm-flyout {
+  min-width: 230px;
+  max-width: 280px;
+  padding: 8px 6px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  /* Invisible left hover-bridge to prevent gap-based mouseout */
+  pointer-events: auto;
+}
+
+/* Invisible left bridge so diagonal cursor movement stays open */
+.zd-comm-flyout::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -14px;
+  width: 14px;
+  height: 100%;
+  pointer-events: auto;
+}
+
+.zd-comm-flyout__label {
+  font-size: 0.63rem;
+  font-weight: 760;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #34d399;
+  padding: 4px 10px 2px;
+  margin: 0;
+  opacity: 0.85;
+}
+
+.zd-comm-flyout__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  text-decoration: none;
+  color: #e2e8f0;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.zd-comm-flyout__item:hover {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.28);
+  color: #ffffff;
+}
+
+.zd-comm-flyout__item.is-active {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.42);
+  color: #ffffff;
+}
+
+.zd-comm-flyout__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: #34d399;
+  opacity: 0.85;
+}
+
+.zd-comm-flyout__item.is-active .zd-comm-flyout__icon,
+.zd-comm-flyout__item:hover .zd-comm-flyout__icon {
+  opacity: 1;
+}
+
+.zd-comm-flyout__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.zd-comm-flyout__title {
+  font-size: 0.8rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.zd-comm-flyout__sub {
+  font-size: 0.67rem;
+  color: rgba(148, 163, 184, 0.8);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Mobile/expanded inline accordion sub-list under 08 Community nav item */
+.zd-nav-sublist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 3px;
+  margin-left: 24px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(52, 211, 153, 0.22);
+}
+
+.zd-nav-subitem {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  font-size: 0.76rem;
+  font-weight: 620;
+  color: rgba(148, 163, 184, 0.9);
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.zd-nav-subitem:hover {
+  background: rgba(16, 185, 129, 0.1);
+  color: #f1f5f9;
+}
+
+.zd-nav-subitem.is-active {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.32);
+  color: #a7f3d0;
+}
+
+/* ==========================================================================
    MAIN COLUMN & FLOATING LIQUID GLASS TOPBAR
    ========================================================================== */
 .zd-main-col {

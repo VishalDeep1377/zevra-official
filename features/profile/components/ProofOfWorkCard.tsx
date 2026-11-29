@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Flame, Sparkles, Zap } from 'lucide-react';
-import type { HeatmapCell, StreakStats } from '../types';
+import { Award, Flame, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import type { HeatmapCell, StreakStats, VerifiedBadge } from '../types';
 
 interface ProofOfWorkCardProps {
   stats: StreakStats;
+  verifiedBadges?: VerifiedBadge[];
 }
 
 interface TooltipState {
@@ -25,7 +26,7 @@ function formatTooltipDate(isoDate: string): string {
   });
 }
 
-export function ProofOfWorkCard({ stats }: ProofOfWorkCardProps) {
+export function ProofOfWorkCard({ stats, verifiedBadges = [] }: ProofOfWorkCardProps) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const todayIso = new Date().toLocaleDateString('en-CA');
@@ -174,6 +175,40 @@ export function ProofOfWorkCard({ stats }: ProofOfWorkCardProps) {
           </div>
         ))}
       </div>
+
+      {/* Verified Skill Badges minted via ZEVRA Arena */}
+      {verifiedBadges.length > 0 && (
+        <div className="zd-prof-verified-section" aria-label="Verified Skill Badges">
+          <div className="zd-prof-verified-head">
+            <span className="zd-prof-verified-title">
+              <ShieldCheck size={14} />
+              <span>Verified Skill Badges ({verifiedBadges.length})</span>
+            </span>
+          </div>
+          <div className="zd-prof-verified-grid">
+            {verifiedBadges.map((badge) => (
+              <div key={badge.id} className="zd-prof-verified-badge-card">
+                <div className="zd-prof-verified-badge-top">
+                  <span className="zd-prof-verified-badge-icon">
+                    <Award size={14} />
+                  </span>
+                  <div className="zd-prof-verified-badge-meta">
+                    <span className="zd-prof-verified-badge-name">{badge.name}</span>
+                    {badge.event_title && (
+                      <span className="zd-prof-verified-badge-event">
+                        {badge.event_title}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                {badge.description && (
+                  <p className="zd-prof-verified-badge-desc">{badge.description}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {tooltip && (
         <div

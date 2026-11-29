@@ -7,6 +7,7 @@ import {
   BuilderProfileWorkspace,
   ensureDailyProfileCheckIn,
   getBuilderProfile,
+  getVerifiedBadgesForUser,
 } from '@/features/profile';
 
 export const dynamic = 'force-dynamic';
@@ -29,9 +30,10 @@ export default async function DashboardProfilePage() {
   const context = await getDashboardContext();
   await ensureDailyProfileCheckIn(user.id, context?.workspace?.id);
 
-  const [profile, stats] = await Promise.all([
+  const [profile, stats, verifiedBadges] = await Promise.all([
     getBuilderProfile(user),
     aggregateUserStreak(user.id),
+    getVerifiedBadgesForUser(user.id),
   ]);
 
   return (
@@ -39,6 +41,7 @@ export default async function DashboardProfilePage() {
       initialProfile={profile}
       stats={stats}
       isOwner={true}
+      verifiedBadges={verifiedBadges}
     />
   );
 }

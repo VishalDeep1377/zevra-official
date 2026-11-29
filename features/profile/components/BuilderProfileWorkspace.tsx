@@ -14,6 +14,7 @@ import type {
   ProfileVisibility,
   PublicBuilderProfile,
   StreakStats,
+  VerifiedBadge,
 } from '../types';
 import { EditProfileDrawer } from './EditProfileDrawer';
 import { exportMemberCardPng, MemberIdCard3D } from './MemberIdCard3D';
@@ -25,6 +26,7 @@ interface BuilderProfileWorkspaceProps {
   stats: StreakStats;
   isOwner: boolean;
   siteOrigin?: string;
+  verifiedBadges?: VerifiedBadge[];
 }
 
 const VISIBILITY_LABEL: Record<ProfileVisibility, string> = {
@@ -38,6 +40,7 @@ export function BuilderProfileWorkspace({
   stats,
   isOwner,
   siteOrigin = 'https://zevra-official.vercel.app',
+  verifiedBadges = [],
 }: BuilderProfileWorkspaceProps) {
   const [profile, setProfile] = useState<BuilderProfile | PublicBuilderProfile>(
     initialProfile
@@ -135,8 +138,8 @@ export function BuilderProfileWorkspace({
 
       {/* Clean 2-Column Asymmetric Stage: ONLY 2 Flagship Cards */}
       <div className="zd-prof-stage">
-        <MemberIdCard3D profile={profile} publicUrl={publicUrl} />
-        <ProofOfWorkCard stats={stats} />
+        <MemberIdCard3D profile={profile} publicUrl={publicUrl} verifiedBadges={verifiedBadges} />
+        <ProofOfWorkCard stats={stats} verifiedBadges={verifiedBadges} />
       </div>
 
       {isOwner && 'email' in profile && (

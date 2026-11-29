@@ -32,6 +32,18 @@ export default function TopBar({
 }: TopBarProps) {
   const pathname = usePathname();
 
+  const COMMUNITY_SECTION_LABELS: Record<string, string> = {
+    '/dashboard/community/pulse': 'Pulse',
+    '/dashboard/community/squads': 'Squads',
+    '/dashboard/community/mentors': 'Mentor',
+    '/dashboard/community/arena': 'Arena',
+    '/dashboard/community/studio': 'Studio',
+  };
+
+  const communitySubLabel = Object.entries(COMMUNITY_SECTION_LABELS).find(([route]) =>
+    pathname.startsWith(route)
+  )?.[1];
+
   const breadcrumbLabel = (() => {
     if (pathname === '/dashboard') return 'Active Journey';
     if (pathname.startsWith('/dashboard/profile')) return 'Builder Profile';
@@ -56,7 +68,15 @@ export default function TopBar({
         <div className="zd-breadcrumb">
           <span className="zd-breadcrumb__root">MY ZEVRA</span>
           <ChevronRight size={13} className="zd-breadcrumb__sep" aria-hidden="true" />
-          <strong>{breadcrumbLabel}</strong>
+          {communitySubLabel ? (
+            <>
+              <span className="zd-breadcrumb__root">{breadcrumbLabel}</span>
+              <ChevronRight size={13} className="zd-breadcrumb__sep" aria-hidden="true" />
+              <strong>{communitySubLabel}</strong>
+            </>
+          ) : (
+            <strong>{breadcrumbLabel}</strong>
+          )}
         </div>
       </div>
 

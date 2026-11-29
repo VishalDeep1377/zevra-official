@@ -17,6 +17,12 @@ export type NotificationEventType =
   | 'task_plan_completed'
   | 'discovery_run_completed'
   | 'discovery_run_failed'
+  | 'community_collab_request'
+  | 'community_collab_accepted'
+  | 'community_mentor_request'
+  | 'community_code_review'
+  | 'community_event_submission'
+  | 'community_badge_unlocked'
   | 'test_notification';
 
 export interface NotificationFeedItem {

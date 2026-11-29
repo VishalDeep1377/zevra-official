@@ -271,6 +271,122 @@ export const NOTIFICATION_REGISTRY: Record<NotificationEventType, NotificationEv
       );
     },
   },
+  community_collab_request: {
+    category: 'tool_completion',
+    severity: 'info',
+    locked: false,
+    allowedMetadataKeys: ['listingId', 'listingTitle', 'applicantName', 'roleApplied'],
+    build: (data) => {
+      const applicant = sanitizeText(data.applicantName || 'A builder', 50);
+      const role = sanitizeText(data.roleApplied || 'a role', 50);
+      const listing = sanitizeText(data.listingTitle || 'your squad', 60);
+      return finalizeTemplate(
+        {
+          title: 'New squad application',
+          body: `${applicant} applied for ${role} on "${listing}".`,
+          linkPath: '/dashboard/community/squads',
+        },
+        data,
+        ['listingId', 'listingTitle', 'applicantName', 'roleApplied']
+      );
+    },
+  },
+  community_collab_accepted: {
+    category: 'tool_completion',
+    severity: 'success',
+    locked: false,
+    allowedMetadataKeys: ['listingId', 'listingTitle', 'roleApplied'],
+    build: (data) => {
+      const role = sanitizeText(data.roleApplied || 'member', 50);
+      const listing = sanitizeText(data.listingTitle || 'a squad', 60);
+      return finalizeTemplate(
+        {
+          title: 'Accepted onto squad',
+          body: `You were accepted as ${role} on "${listing}".`,
+          linkPath: '/dashboard/community/squads',
+        },
+        data,
+        ['listingId', 'listingTitle', 'roleApplied']
+      );
+    },
+  },
+  community_mentor_request: {
+    category: 'tool_completion',
+    severity: 'info',
+    locked: false,
+    allowedMetadataKeys: ['requestId', 'menteeName', 'topic'],
+    build: (data) => {
+      const mentee = sanitizeText(data.menteeName || 'A builder', 50);
+      const topic = sanitizeText(data.topic || 'mentorship', 70);
+      return finalizeTemplate(
+        {
+          title: 'New mentorship request',
+          body: `${mentee} requested 1:1 mentorship on "${topic}".`,
+          linkPath: '/dashboard/community/mentors',
+        },
+        data,
+        ['requestId', 'menteeName', 'topic']
+      );
+    },
+  },
+  community_code_review: {
+    category: 'tool_completion',
+    severity: 'success',
+    locked: false,
+    allowedMetadataKeys: ['reviewId', 'projectId', 'projectTitle', 'reviewerName', 'architectureScore'],
+    build: (data) => {
+      const reviewer = sanitizeText(data.reviewerName || 'A peer', 50);
+      const project = sanitizeText(data.projectTitle || 'your project', 60);
+      const score = data.architectureScore != null ? ` (${data.architectureScore}/10)` : '';
+      return finalizeTemplate(
+        {
+          title: 'New 4-point code review',
+          body: `${reviewer} reviewed "${project}"${score}.`,
+          linkPath: '/dashboard/community/mentors',
+        },
+        data,
+        ['reviewId', 'projectId', 'projectTitle', 'reviewerName', 'architectureScore']
+      );
+    },
+  },
+  community_event_submission: {
+    category: 'tool_completion',
+    severity: 'info',
+    locked: false,
+    allowedMetadataKeys: ['eventId', 'eventTitle', 'teamName', 'repoUrl'],
+    build: (data) => {
+      const event = sanitizeText(data.eventTitle || 'an event', 70);
+      const team = data.teamName ? ` (team: ${sanitizeText(data.teamName, 40)})` : '';
+      return finalizeTemplate(
+        {
+          title: 'Challenge entry submitted',
+          body: `Your solution for "${event}"${team} was submitted successfully. Verification is in progress.`,
+          linkPath: '/dashboard/community/arena',
+        },
+        data,
+        ['eventId', 'eventTitle', 'teamName', 'repoUrl']
+      );
+    },
+  },
+  community_badge_unlocked: {
+    category: 'tool_completion',
+    severity: 'success',
+    locked: false,
+    allowedMetadataKeys: ['badgeSlug', 'badgeName', 'eventId', 'eventTitle', 'score'],
+    build: (data) => {
+      const badge = sanitizeText(data.badgeName || data.badgeSlug || 'Verified Skill Badge', 60);
+      const score = data.score != null ? ` — Score: ${data.score}/100` : '';
+      return finalizeTemplate(
+        {
+          title: `🏅 Verified Badge Unlocked: ${badge}`,
+          body: `Congratulations! You earned the "${badge}" verified skill badge${score}. It's now minted onto your 3D Member ID Card.`,
+          linkPath: '/dashboard/profile',
+        },
+        data,
+        ['badgeSlug', 'badgeName', 'eventId', 'eventTitle', 'score']
+      );
+    },
+  },
   test_notification: {
     category: 'tool_completion',
     severity: 'info',
