@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import {
@@ -21,6 +21,46 @@ import type {
   PostType,
 } from '../types';
 import { AuthorBadge } from './AuthorBadge';
+import { useSaveToVault } from '@/features/vault/hooks/useSaveToVault';
+import SaveToVaultButton from '@/features/vault/components/SaveToVaultButton';
+
+function PulseVaultBookmarkBtn({
+  id,
+  itemType,
+  title,
+  summary,
+  contentMd,
+  tags,
+}: {
+  id: string;
+  itemType: 'showcase' | 'post';
+  title: string;
+  summary: string;
+  contentMd: string;
+  tags: string[];
+}) {
+  const { status, saveItem } = useSaveToVault();
+  return (
+    <SaveToVaultButton
+      status={status}
+      pillarKey="community"
+      variant="subtle"
+      label="Save"
+      onClick={() =>
+        void saveItem({
+          pillarKey: 'community',
+          itemType,
+          title,
+          summary: summary.slice(0, 280),
+          contentMd,
+          tags,
+          sourceUrl: '/dashboard/community/pulse',
+          dedupeKey: `community:${itemType}:${id}`,
+        })
+      }
+    />
+  );
+}
 
 type FeedFilter = 'all' | 'projects' | PostType;
 
@@ -265,6 +305,14 @@ export function PulseFeed({
                           {post.replies_count === 1 ? 'Reply' : 'Replies'}
                         </span>
                       </button>
+                      <PulseVaultBookmarkBtn
+                        id={post.id}
+                        itemType="post"
+                        title={post.title}
+                        summary={post.body_md}
+                        contentMd={`# ${post.title}\n\n${post.body_md}`}
+                        tags={['community', 'pulse', post.post_type, ...post.tags]}
+                      />
                     </div>
                   </div>
 
@@ -442,6 +490,14 @@ export function PulseFeed({
                       <ShieldCheck size={12} />
                       <span>Review ({proj.reviews_count})</span>
                     </button>
+                    <PulseVaultBookmarkBtn
+                      id={proj.id}
+                      itemType="showcase"
+                      title={proj.title}
+                      summary={proj.tagline}
+                      contentMd={`# ${proj.title}\n\n${proj.tagline}\n\n${proj.description}\n\n- **Repo:** ${proj.repo_url}${proj.demo_url ? `\n- **Demo:** ${proj.demo_url}` : ''}`}
+                      tags={['community', 'showcase', ...proj.tech_stack]}
+                    />
                   </div>
                 </div>
               </article>

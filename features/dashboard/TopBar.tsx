@@ -40,7 +40,22 @@ export default function TopBar({
     '/dashboard/community/studio': 'Studio',
   };
 
+  const VAULT_PILLAR_LABELS: Record<string, string> = {
+    '/dashboard/vault/intelligence': '01 Intelligence',
+    '/dashboard/vault/discovery':    '02 Discovery',
+    '/dashboard/vault/learning':     '03 Learning',
+    '/dashboard/vault/development':  '04 Development',
+    '/dashboard/vault/creativity':   '05 Creativity',
+    '/dashboard/vault/research':     '06 Research',
+    '/dashboard/vault/automation':   '07 Automation',
+    '/dashboard/vault/community':    '08 Community',
+  };
+
   const communitySubLabel = Object.entries(COMMUNITY_SECTION_LABELS).find(([route]) =>
+    pathname.startsWith(route)
+  )?.[1];
+
+  const vaultPillarLabel = Object.entries(VAULT_PILLAR_LABELS).find(([route]) =>
     pathname.startsWith(route)
   )?.[1];
 
@@ -73,6 +88,12 @@ export default function TopBar({
               <span className="zd-breadcrumb__root">{breadcrumbLabel}</span>
               <ChevronRight size={13} className="zd-breadcrumb__sep" aria-hidden="true" />
               <strong>{communitySubLabel}</strong>
+            </>
+          ) : vaultPillarLabel ? (
+            <>
+              <span className="zd-breadcrumb__root">{breadcrumbLabel}</span>
+              <ChevronRight size={13} className="zd-breadcrumb__sep" aria-hidden="true" />
+              <strong>{vaultPillarLabel}</strong>
             </>
           ) : (
             <strong>{breadcrumbLabel}</strong>

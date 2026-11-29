@@ -3,6 +3,16 @@
    Strictly scoped; zero Tailwind dependency; zero global leaks.
    ========================================================================== */
 
+/* Shared spin utility used by SaveToVaultButton loading state */
+@keyframes zd-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+.zd-spin {
+  animation: zd-spin 0.75s linear infinite;
+  display: inline-block;
+}
+
 .zd-shell {
   position: relative;
   min-height: 100dvh;
@@ -771,6 +781,124 @@
   background: rgba(16, 185, 129, 0.14);
   border-color: rgba(52, 211, 153, 0.32);
   color: #a7f3d0;
+}
+
+/* ==========================================================================
+   KNOWLEDGE VAULT HOVER FLYOUT POPOVER (.zd-vault-flyout)
+   Portaled to document.body — fixed position, never clipped by sidebar overflow.
+   Warm gold highlights matching vault.css tokens.
+   ========================================================================== */
+.zd-vault-flyout {
+  min-width: 230px;
+  max-width: 290px;
+  padding: 8px 6px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  pointer-events: auto;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+}
+
+/* Invisible left bridge so diagonal cursor movement stays open */
+.zd-vault-flyout::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -14px;
+  width: 14px;
+  height: 100%;
+  pointer-events: auto;
+}
+
+.zd-vault-flyout__label {
+  font-size: 0.63rem;
+  font-weight: 760;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fbbf24;
+  padding: 4px 10px 2px;
+  margin: 0;
+  opacity: 0.85;
+}
+
+.zd-vault-flyout__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  text-decoration: none;
+  color: #e2e8f0;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.zd-vault-flyout__item:hover {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(251, 191, 36, 0.28);
+  color: #ffffff;
+}
+
+.zd-vault-flyout__item.is-active {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.42);
+  color: #ffffff;
+}
+
+.zd-vault-flyout__num {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 0.62rem;
+  font-weight: 760;
+  color: #fbbf24;
+  opacity: 0.75;
+  min-width: 20px;
+  letter-spacing: 0.04em;
+}
+
+.zd-vault-flyout__item.is-active .zd-vault-flyout__num,
+.zd-vault-flyout__item:hover .zd-vault-flyout__num {
+  opacity: 1;
+}
+
+.zd-vault-flyout__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.zd-vault-flyout__title {
+  font-size: 0.8rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.zd-vault-flyout__sub {
+  font-size: 0.65rem;
+  color: rgba(148, 163, 184, 0.75);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Vault mobile accordion sub-list (gold border instead of emerald) */
+.zd-vault-nav-sublist {
+  border-left-color: rgba(251, 191, 36, 0.22);
+}
+
+.zd-vault-nav-sublist .zd-nav-subitem:hover {
+  background: rgba(245, 158, 11, 0.1);
+  color: #fde68a;
+}
+
+.zd-vault-nav-sublist .zd-nav-subitem.is-active {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.32);
+  color: #fde68a;
 }
 
 /* ==========================================================================
@@ -2096,6 +2224,19 @@
   }
   .zd-sidebar.is-mobile-open {
     transform: translateX(0);
+    overflow-y: auto;
+  }
+  .zd-sidebar.is-mobile-open .zd-sidebar__nav {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+  .zd-vault-nav-sublist {
+    margin-left: 14px;
+    gap: 1px;
+  }
+  .zd-vault-nav-sublist .zd-nav-subitem {
+    padding: 4px 8px;
+    font-size: 0.74rem;
   }
   .zd-mobile-menu-btn {
     display: grid;

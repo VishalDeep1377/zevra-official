@@ -26,6 +26,7 @@ import MissionControlStrip, {
 } from './MissionControlStrip';
 import VerdictPanel from './VerdictPanel';
 import VerifiedDirectory from './VerifiedDirectory';
+import { useSaveToVault } from '@/features/vault/hooks/useSaveToVault';
 import '../discovery.css';
 
 interface StarterItem {
@@ -90,7 +91,7 @@ export default function DiscoveryWorkspace({
   const [report, setReport] = useState<FinalDiscoveryReport | null>(null);
   const [cachedRun, setCachedRun] = useState(false);
   const [totalDurationMs, setTotalDurationMs] = useState<number | null>(null);
-  const [vaultStatus, setVaultStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const { status: vaultStatus, saveItem: saveToVaultItem, reset: resetVault } = useSaveToVault();
 
   const [bookmarkList, setBookmarkList] = useState<string[]>(initialBookmarks);
   const bookmarkedSlugs = useMemo(() => new Set(bookmarkList), [bookmarkList]);
@@ -147,13 +148,40 @@ export default function DiscoveryWorkspace({
     }
 
     try {
+      const matchedItem = initialCatalog.find((c) => c.slug === slug);
       const res = await fetch('/api/discovery/bookmarks', {
         method: currentlySaved ? 'DELETE' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ itemSlug: slug }),
+        body: JSON.stringify(
+          currentlySaved
+            ? { itemSlug: slug }
+            : {
+                itemSlug: slug,
+                saveToVaultFlag: true,
+                title: matchedItem?.name ?? slug,
+                summary: matchedItem?.tagline ?? `Bookmarked tool: ${slug}`,
+                contentMd: matchedItem
+                  ? `**${matchedItem.name}** (${matchedItem.vendor} · ${matchedItem.category})\n\n${matchedItem.tagline}\n\n- **Tier:** ${matchedItem.pricing_tier}\n- **Free Limits:** ${matchedItem.free_plan_limits.summary}\n- **Official URL:** ${matchedItem.official_url}`
+                  : null,
+                tags: matchedItem ? ['discovery', matchedItem.category, matchedItem.pricing_tier] : ['discovery'],
+              }
+        ),
       });
       if (!res.ok && res.status !== 503) {
         setBookmarkList(bookmarkList);
+      } else if (res.ok && !currentlySaved) {
+        const json = (await res.json().catch(() => ({}))) as { vaultItem?: { id?: string; title?: string } };
+        if (json.vaultItem?.id && typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('zevra:vault-saved', {
+              detail: {
+                pillarKey: 'discovery',
+                title: json.vaultItem.title ?? matchedItem?.name ?? slug,
+                itemId: json.vaultItem.id,
+              },
+            })
+          );
+        }
       }
     } catch {
       // Keep optimistic local bookmark if offline or table not migrated yet
@@ -162,7 +190,6 @@ export default function DiscoveryWorkspace({
 
   async function handleSaveToVault() {
     if (!report || vaultStatus === 'saving' || vaultStatus === 'saved') return;
-    setVaultStatus('saving');
 
     const topTools = report.recommendedOptions.map((o) => o.name).slice(0, 3).join(', ');
     const wfNote = report.recommendedWorkflow
@@ -177,58 +204,39 @@ export default function DiscoveryWorkspace({
       ])
     ).slice(0, 10);
 
-    const localEntry = {
-      id: `local-${Date.now()}`,
-      source_pillar: 'discovery',
-      item_kind: 'discovery_search',
+    const contentMd = [
+      `# ${report.query}`,
+      '',
+      `**Core Goal:** ${report.taskUnderstanding.coreGoal}`,
+      '',
+      '## Recommended Options',
+      ...report.recommendedOptions.map(
+        (o) => `- **${o.name}** (${o.pricingTier}): ${o.whyItFits} — [Official](${o.officialUrl})`
+      ),
+      ...(report.recommendedWorkflow
+        ? ['', `## Recommended Workflow: ${report.recommendedWorkflow.title}`, report.recommendedWorkflow.description]
+        : []),
+      '',
+      `> **Honest Note:** ${report.overallHonestyNote}`,
+    ].join('\n');
+
+    const dedupeSlug = report.query
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '')
+      .slice(0, 80);
+
+    await saveToVaultItem({
+      pillarKey: 'discovery',
+      itemType: 'verdict',
       title: report.query,
       summary,
+      contentMd,
       tags,
-      payload: report,
-      created_at: new Date().toISOString(),
-    };
-
-    try {
-      const res = await fetch('/api/vault/items', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sourcePillar: 'discovery',
-          itemKind: 'discovery_search',
-          title: report.query,
-          summary,
-          tags,
-          payload: report,
-        }),
-      });
-
-      if (res.ok) {
-        setVaultStatus('saved');
-        return;
-      }
-
-      if (res.status === 503) {
-        const existingRaw = window.localStorage.getItem('zevra:vault:discovery');
-        const existing = existingRaw ? (JSON.parse(existingRaw) as unknown[]) : [];
-        const updated = [localEntry, ...(Array.isArray(existing) ? existing : [])].slice(0, 25);
-        window.localStorage.setItem('zevra:vault:discovery', JSON.stringify(updated));
-        setVaultStatus('saved');
-        return;
-      }
-
-      setVaultStatus('idle');
-      setErrorMsg('Unable to save search to Knowledge Vault.');
-    } catch {
-      try {
-        const existingRaw = window.localStorage.getItem('zevra:vault:discovery');
-        const existing = existingRaw ? (JSON.parse(existingRaw) as unknown[]) : [];
-        const updated = [localEntry, ...(Array.isArray(existing) ? existing : [])].slice(0, 25);
-        window.localStorage.setItem('zevra:vault:discovery', JSON.stringify(updated));
-        setVaultStatus('saved');
-      } catch {
-        setVaultStatus('idle');
-      }
-    }
+      sourceUrl: '/dashboard/discovery',
+      dedupeKey: `discovery:verdict:${dedupeSlug || 'search'}`,
+      payload: report as unknown as Record<string, unknown>,
+    });
   }
 
   function applySseEvent(ev: AgentEvent) {
@@ -309,7 +317,7 @@ export default function DiscoveryWorkspace({
     setRecentOpen(false);
     setErrorMsg('');
     setReport(null);
-    setVaultStatus('idle');
+    resetVault();
     setCachedRun(false);
     setTotalDurationMs(null);
     setNodes(INITIAL_AGENT_NODES);

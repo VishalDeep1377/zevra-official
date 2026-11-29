@@ -1,7 +1,25 @@
 /* ==========================================================================
-   MY ZEVRA Knowledge Vault (.zd-vault-*) — Strictly Scoped Liquid Glass UI
+   MY ZEVRA Knowledge Vault (.zd-vault-*) — Warm Gold Liquid Glass UI
+   Phase 2 — All 8-Pillar storage tokens + components
    ========================================================================== */
 
+/* ── Design Tokens ─────────────────────────────────────────────────────── */
+.zd-vault-shell,
+.zd-vault-modal,
+.zd-vault-drawer {
+  --vault-accent:        #f59e0b;
+  --vault-accent-bright: #fbbf24;
+  --vault-accent-text:   #fde68a;
+  --vault-accent-soft:   rgba(245, 158, 11, 0.14);
+  --vault-accent-border: rgba(251, 191, 36, 0.34);
+  --vault-bg-glass:      rgba(12, 10, 2, 0.72);
+  --vault-bg-card:       rgba(18, 14, 4, 0.68);
+  --vault-rim:           rgba(251, 191, 36, 0.14);
+  --vault-text:          #f1f5f9;
+  --vault-text-muted:    rgba(203, 213, 225, 0.72);
+}
+
+/* ── Shell ─────────────────────────────────────────────────────────────── */
 .zd-vault-shell {
   flex: 1 1 auto;
   min-height: 0;
@@ -9,128 +27,834 @@
   padding: 22px 28px 44px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  position: relative;
+}
+.zd-vault-shell::-webkit-scrollbar { display: none; }
+
+/* ── Shared Liquid Glass surface ───────────────────────────────────────── */
+.zd-vault-card,
+.zd-vault-bar,
+.zd-vault-modal,
+.zd-vault-drawer {
+  background: var(--vault-bg-glass);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow:
+    inset 0 1px 0 var(--vault-rim),
+    0 4px 24px rgba(0, 0, 0, 0.44);
+  border-radius: 18px;
 }
 
-.zd-vault-shell::-webkit-scrollbar {
-  display: none;
-}
-
-.zd-vault-filter-bar {
+/* ── Quota Header Bar ──────────────────────────────────────────────────── */
+.zd-vault-quota-bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 18px;
-  border-radius: 16px;
-}
-
-.zd-vault-pills {
-  display: flex;
+  gap: 16px;
+  padding: 14px 20px;
   flex-wrap: wrap;
-  gap: 8px;
+  position: relative;
 }
 
-.zd-vault-pill {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(12, 17, 30, 0.58);
-  color: rgba(226, 232, 240, 0.78);
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 6px 13px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: all 0.18s ease;
+.zd-vault-quota-bar__title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.0rem;
+  font-weight: 760;
+  color: var(--vault-text);
+  letter-spacing: -0.01em;
+  flex-shrink: 0;
 }
 
-.zd-vault-pill:hover {
-  border-color: rgba(255, 255, 255, 0.3);
-  color: #ffffff;
+.zd-vault-quota-bar__icon {
+  color: var(--vault-accent-bright);
+  display: grid;
+  place-items: center;
 }
 
-.zd-vault-pill.is-active {
-  background: rgba(242, 184, 75, 0.16);
-  border-color: rgba(242, 184, 75, 0.48);
-  color: #fde68a;
-}
-
-.zd-vault-list {
+.zd-vault-quota-bar__meter-wrap {
+  flex: 1 1 auto;
+  min-width: 160px;
   display: flex;
   flex-direction: column;
+  gap: 5px;
+}
+
+.zd-vault-quota-bar__usage {
+  font-size: 0.74rem;
+  color: var(--vault-text-muted);
+  line-height: 1;
+}
+
+.zd-vault-quota-bar__usage strong {
+  color: var(--vault-accent-text);
+  font-weight: 700;
+}
+
+.zd-vault-quota-meter {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+  display: flex;
+  gap: 1px;
+}
+
+.zd-vault-quota-meter__seg {
+  height: 100%;
+  min-width: 4px;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+/* 8-pillar segment colors injected via inline style */
+
+.zd-vault-quota-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ── Pillar Grid (All Storage view) ────────────────────────────────────── */
+.zd-vault-pillar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 14px;
 }
 
-.zd-vault-item {
-  padding: 18px 20px;
-  border-radius: 18px;
+.zd-vault-pillar-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  padding: 18px 18px 16px;
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  border-left: 3px solid var(--pcard-accent, #f59e0b);
+  cursor: pointer;
 }
 
-.zd-vault-item-head {
+.zd-vault-pillar-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 var(--vault-rim),
+    0 8px 32px rgba(0, 0, 0, 0.56);
+}
+
+.zd-vault-pillar-card__head {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.zd-vault-pillar-card__badge {
+  font-size: 0.63rem;
+  font-weight: 760;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--pcard-accent, #f59e0b);
+  color: var(--pcard-accent, #f59e0b);
+  opacity: 0.9;
+}
+
+.zd-vault-pillar-card__name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--vault-text);
+  line-height: 1.2;
+}
+
+.zd-vault-pillar-card__sub {
+  font-size: 0.72rem;
+  color: var(--vault-text-muted);
+  margin-top: 1px;
+}
+
+.zd-vault-pillar-card__stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.72rem;
+  color: var(--vault-text-muted);
+  margin-top: auto;
+}
+
+.zd-vault-pillar-card__stat {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ── Stream Toolbar ────────────────────────────────────────────────────── */
+.zd-vault-toolbar {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+}
+
+.zd-vault-toolbar__search-wrap {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 160px;
+  width: 100%;
+  height: 38px;
+}
+
+.zd-vault-toolbar__search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: rgba(148, 163, 184, 0.58);
+  pointer-events: none;
+}
+
+.zd-vault-toolbar__search {
+  width: 100%;
+  height: 38px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 10px;
+  color: var(--vault-text);
+  font-size: 0.82rem;
+  padding: 0 12px 0 34px;
+  outline: none;
+  transition: border-color 0.18s ease;
+}
+.zd-vault-toolbar__search::placeholder { color: rgba(148, 163, 184, 0.55); }
+.zd-vault-toolbar__search:focus { border-color: var(--vault-accent-border); }
+
+.zd-vault-toolbar__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.zd-vault-sort-select {
+  cursor: pointer;
+  background: rgba(12, 17, 30, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(226, 232, 240, 0.85);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  outline: none;
+}
+.zd-vault-sort-select option {
+  background: #0f172a;
+}
+
+.zd-vault-bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  font-size: 0.78rem;
+  color: #fca5a5;
+  flex-wrap: wrap;
+}
+
+/* ── Stream List ───────────────────────────────────────────────────────── */
+.zd-vault-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.zd-vault-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.zd-vault-item:hover {
+  background: rgba(245, 158, 11, 0.06);
+  border-color: rgba(251, 191, 36, 0.22);
+}
+
+.zd-vault-item__top {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
-.zd-vault-badge {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(56, 189, 248, 0.16);
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  color: #bae6fd;
-}
-
-.zd-vault-actions {
+.zd-vault-item__top-left {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
 }
 
+.zd-vault-item__check {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.zd-vault-item__check:checked {
+  background: var(--vault-accent);
+  border-color: var(--vault-accent-bright);
+}
+.zd-vault-item__check:checked::after {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid #1c1202;
+  border-bottom: 2px solid #1c1202;
+  transform: rotate(-45deg) translate(0.5px, -0.5px);
+}
+
+.zd-vault-item__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 25px;
+}
+
+.zd-vault-item__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.zd-vault-item__title {
+  font-size: 0.92rem;
+  font-weight: 680;
+  color: var(--vault-text);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.zd-vault-item__summary {
+  font-size: 0.79rem;
+  color: var(--vault-text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.45;
+}
+
+.zd-vault-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* ── Badges & Pills ────────────────────────────────────────────────────── */
+.zd-vault-badge {
+  font-size: 0.62rem;
+  font-weight: 760;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--vault-accent-text);
+  white-space: nowrap;
+}
+
+.zd-vault-badge--pillar {
+  /* pillar accent injected via inline style */
+}
+
+.zd-vault-size-badge {
+  font-size: 0.62rem;
+  color: rgba(148, 163, 184, 0.65);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.zd-vault-pill {
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(12, 17, 30, 0.52);
+  color: rgba(203, 213, 225, 0.75);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+.zd-vault-pill:hover {
+  border-color: rgba(251, 191, 36, 0.3);
+  color: #fff;
+}
+.zd-vault-pill.is-active {
+  background: var(--vault-accent-soft);
+  border-color: var(--vault-accent-border);
+  color: var(--vault-accent-text);
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────────── */
 .zd-vault-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 0.78rem;
   font-weight: 600;
-  padding: 7px 12px;
+  padding: 7px 13px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(15, 23, 42, 0.72);
-  color: #f1f5f9;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(15, 23, 42, 0.68);
+  color: #e2e8f0;
   text-decoration: none;
   cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+  white-space: nowrap;
 }
-
 .zd-vault-btn:hover {
-  border-color: rgba(56, 189, 248, 0.5);
-  color: #bae6fd;
+  border-color: var(--vault-accent-border);
+  color: var(--vault-accent-text);
 }
 
+.zd-vault-btn--sm {
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  border-radius: 8px;
+}
+
+.zd-vault-btn--primary {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 55%, #d97706 100%);
+  border-color: transparent;
+  color: #1c1202;
+  font-weight: 700;
+  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.32);
+}
+.zd-vault-btn--primary:hover {
+  background: linear-gradient(135deg, #fcd34d 0%, #fbbf24 55%, #f59e0b 100%);
+  color: #1c1202;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.48);
+}
+
+.zd-vault-btn--danger { }
 .zd-vault-btn--danger:hover {
-  border-color: rgba(239, 68, 68, 0.55);
+  border-color: rgba(239, 68, 68, 0.5);
   color: #fca5a5;
+  background: rgba(239, 68, 68, 0.08);
 }
 
-.zd-vault-detail {
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: rgba(6, 10, 19, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+.zd-vault-btn--icon {
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+
+/* ── Slide-Over Inspector Drawer ───────────────────────────────────────── */
+.zd-vault-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.44);
+  backdrop-filter: blur(3px);
+  z-index: 110;
+  animation: vaultFadeIn 0.18s ease;
+}
+
+.zd-vault-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100dvh;
+  width: min(520px, 100vw);
+  z-index: 111;
+  border-radius: 20px 0 0 20px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  overflow: hidden;
+  animation: vaultSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes vaultSlideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+@keyframes vaultFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.zd-vault-drawer__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  flex-shrink: 0;
+}
+
+.zd-vault-drawer__title {
+  flex: 1 1 auto;
+  font-size: 1.0rem;
+  font-weight: 720;
+  color: var(--vault-text);
+  line-height: 1.3;
+}
+
+.zd-vault-drawer__close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.05);
+  color: rgba(203,213,225,0.7);
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 1.1rem;
+  transition: background 0.15s ease;
+}
+.zd-vault-drawer__close:hover {
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+}
+
+.zd-vault-drawer__body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scrollbar-width: none;
+}
+.zd-vault-drawer__body::-webkit-scrollbar { display: none; }
+
+.zd-vault-drawer__section-label {
+  font-size: 0.65rem;
+  font-weight: 760;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--vault-accent-text);
+  opacity: 0.78;
+  margin-bottom: 6px;
+}
+
+.zd-vault-drawer__content-box {
+  background: rgba(6, 10, 19, 0.72);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 14px 16px;
   font-size: 0.84rem;
-  color: #e2e8f0;
+  color: #cbd5e1;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.zd-vault-drawer__footer {
+  padding: 14px 20px;
+  border-top: 1px solid rgba(255,255,255,0.07);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ── New Note Modal ────────────────────────────────────────────────────── */
+.zd-vault-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  animation: vaultFadeIn 0.18s ease;
+}
+
+.zd-vault-modal {
+  width: min(520px, 100%);
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: vaultSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes vaultSlideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+.zd-vault-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  flex-shrink: 0;
+}
+
+.zd-vault-modal__title {
+  font-size: 1.0rem;
+  font-weight: 720;
+  color: var(--vault-text);
+}
+
+.zd-vault-modal__body {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.zd-vault-modal__footer {
+  padding: 14px 20px;
+  border-top: 1px solid rgba(255,255,255,0.07);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* ── Form controls in modal ────────────────────────────────────────────── */
+.zd-vault-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.zd-vault-field label {
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--vault-text-muted);
+  letter-spacing: 0.03em;
+}
+.zd-vault-field input,
+.zd-vault-field select,
+.zd-vault-field textarea {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  color: var(--vault-text);
+  font-size: 0.84rem;
+  padding: 9px 12px;
+  outline: none;
+  transition: border-color 0.16s ease;
+  font-family: inherit;
+}
+.zd-vault-field input:focus,
+.zd-vault-field select:focus,
+.zd-vault-field textarea:focus {
+  border-color: var(--vault-accent-border);
+}
+.zd-vault-field textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+.zd-vault-field select option {
+  background: #0f172a;
+}
+
+/* ── Segmented control ─────────────────────────────────────────────────── */
+.zd-vault-segmented {
+  display: inline-flex;
+  gap: 3px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  padding: 3px;
+}
+.zd-vault-segmented__btn {
+  font-size: 0.75rem;
+  font-weight: 650;
+  padding: 6px 13px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--vault-text-muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+.zd-vault-segmented__btn.is-active {
+  background: var(--vault-accent-soft);
+  color: var(--vault-accent-text);
+  border: 1px solid var(--vault-accent-border);
+}
+
+/* ── Empty states ──────────────────────────────────────────────────────── */
+.zd-vault-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 36px 20px;
+  text-align: center;
+  border-radius: 16px;
+}
+.zd-vault-empty__icon {
+  font-size: 2rem;
+  opacity: 0.4;
+}
+.zd-vault-empty__title {
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--vault-text);
+  opacity: 0.8;
+}
+.zd-vault-empty__sub {
+  font-size: 0.78rem;
+  color: var(--vault-text-muted);
+  max-width: 320px;
+  line-height: 1.5;
+}
+
+/* ── Section heading ───────────────────────────────────────────────────── */
+.zd-vault-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.zd-vault-section-head__label {
+  font-size: 0.72rem;
+  font-weight: 760;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--vault-accent-text);
+  opacity: 0.75;
+}
+
+/* ── Pin Star ──────────────────────────────────────────────────────────── */
+.zd-vault-pin-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  color: rgba(203, 213, 225, 0.4);
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.zd-vault-pin-btn:hover,
+.zd-vault-pin-btn.is-pinned {
+  color: var(--vault-accent-bright);
+  border-color: rgba(251, 191, 36, 0.3);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .zd-vault-shell { padding: 18px 20px 36px; }
+  .zd-vault-pillar-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+}
+
+@media (max-width: 768px) {
+  .zd-vault-shell { padding: 14px 14px 32px; gap: 14px; }
+  .zd-vault-quota-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 12px;
+    padding: 14px 14px;
+  }
+  .zd-vault-quota-bar__title {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 0.96rem;
+  }
+  .zd-vault-quota-bar__actions {
+    grid-column: 2;
+    grid-row: 1;
+    margin-left: 0;
+  }
+  .zd-vault-quota-bar__meter-wrap {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+  }
+  .zd-vault-pillar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .zd-vault-pillar-card { min-width: 0; }
+  .zd-vault-pillar-card__sub {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .zd-vault-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+  .zd-vault-toolbar__search-wrap {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+  }
+  .zd-vault-toolbar__right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .zd-vault-item {
+    padding: 13px 14px;
+  }
+  .zd-vault-item__body {
+    padding-left: 0;
+  }
+  .zd-vault-drawer { width: 100vw; border-radius: 20px 20px 0 0; top: auto; bottom: 0; height: 92dvh; }
+  .zd-vault-drawer__footer {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  @keyframes vaultSlideIn {
+    from { transform: translateY(100%); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+}
+
+@media (max-width: 480px) {
+  .zd-vault-shell { padding: 10px 10px 28px; }
+  .zd-vault-pillar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .zd-vault-pillar-card { padding: 12px 12px 10px; }
+  .zd-vault-btn { font-size: 0.74rem; padding: 6px 10px; }
+  .zd-vault-btn--primary { font-size: 0.78rem; padding: 7px 11px; }
+  .zd-vault-modal { max-height: 94dvh; border-radius: 20px 20px 0 0; }
 }

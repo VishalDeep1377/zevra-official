@@ -1,6 +1,16 @@
 import Link from 'next/link';
-import type { PillarDefinition } from '@/lib/pillars/registry';
+import type { PillarDefinition, PillarKey } from '@/lib/pillars/registry';
 import { PillarIcon } from './PillarIcon';
+import PillarVaultCaptureCard from '@/features/vault/components/PillarVaultCaptureCard';
+
+// Pillars 03-07 get the vault capture card embedded in the shell
+const VAULT_CAPTURE_PILLARS: PillarKey[] = [
+  'learning',
+  'development',
+  'creativity',
+  'research',
+  'automation',
+];
 
 interface PillarWorkspaceShellProps {
   pillar: PillarDefinition;
@@ -13,6 +23,8 @@ export default function PillarWorkspaceShell({
   workspaceName = 'My ZEVRA',
   children,
 }: PillarWorkspaceShellProps) {
+  const showVaultCapture = VAULT_CAPTURE_PILLARS.includes(pillar.key as PillarKey);
+
   return (
     <>
       <section
@@ -40,6 +52,18 @@ export default function PillarWorkspaceShell({
           <Link href="/dashboard" className="zd-pill zd-pill--gold" style={{ textDecoration: 'none' }}>
             All 8 Pillars
           </Link>
+          <Link
+            href={`/dashboard/vault/${pillar.key}`}
+            className="zd-pill"
+            style={{
+              textDecoration: 'none',
+              borderColor: 'rgba(251,191,36,0.3)',
+              color: '#fde68a',
+              background: 'rgba(245,158,11,0.1)',
+            }}
+          >
+            📦 {pillar.name} Vault
+          </Link>
         </div>
       </section>
 
@@ -59,6 +83,13 @@ export default function PillarWorkspaceShell({
           ))}
         </div>
       </section>
+
+      {/* Knowledge Vault Capture Card — embedded for pillars 03–07 */}
+      {showVaultCapture && (
+        <section style={{ padding: '0' }}>
+          <PillarVaultCaptureCard pillarKey={pillar.key as PillarKey} />
+        </section>
+      )}
 
       {children}
     </>

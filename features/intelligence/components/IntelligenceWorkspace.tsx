@@ -58,7 +58,45 @@ import HistoryPromptsDrawer from './HistoryPromptsDrawer';
 import MarkdownRenderer from './MarkdownRenderer';
 import TaskPlannerPane from './TaskPlannerPane';
 import VoiceMicButton, { speakReplyText, stopSpeakingText } from './VoiceMicButton';
+import { useSaveToVault } from '@/features/vault/hooks/useSaveToVault';
+import SaveToVaultButton from '@/features/vault/components/SaveToVaultButton';
 import '../intelligence.css';
+
+function SaveMessageToVaultBtn({
+  msgId,
+  title,
+  contentMd,
+  itemType,
+  tags,
+}: {
+  msgId: string;
+  title: string;
+  contentMd: string;
+  itemType: 'prompt' | 'thread';
+  tags: string[];
+}) {
+  const { status, saveItem } = useSaveToVault();
+  return (
+    <SaveToVaultButton
+      status={status}
+      pillarKey="intelligence"
+      variant="subtle"
+      label="Save"
+      onClick={() =>
+        void saveItem({
+          pillarKey: 'intelligence',
+          itemType,
+          title: title.slice(0, 140),
+          summary: contentMd.slice(0, 280),
+          contentMd,
+          tags,
+          sourceUrl: '/dashboard/intelligence',
+          dedupeKey: `intelligence:${itemType}:${msgId}`,
+        })
+      }
+    />
+  );
+}
 
 interface IntelligenceWorkspaceProps {
   workspaceId: string;
@@ -939,6 +977,13 @@ export default function IntelligenceWorkspace({
                               <Pencil size={11} />
                               <span>Edit</span>
                             </button>
+                            <SaveMessageToVaultBtn
+                              msgId={msg.id}
+                              title={`Prompt: ${msg.content.slice(0, 80)}`}
+                              contentMd={msg.content}
+                              itemType="prompt"
+                              tags={['intelligence', 'prompt']}
+                            />
                           </div>
                         </div>
                       ) : (
@@ -1030,6 +1075,18 @@ export default function IntelligenceWorkspace({
                               <Download size={12} />
                               <span>.md</span>
                             </button>
+
+                            <SaveMessageToVaultBtn
+                              msgId={msg.id}
+                              title={
+                                threads.find((t) => t.id === activeThreadId)?.title ||
+                                msg.content.split('\n')[0] ||
+                                'Intelligence Response'
+                              }
+                              contentMd={msg.content}
+                              itemType="thread"
+                              tags={['intelligence', msg.model_used || modelId]}
+                            />
 
                             <div className="zd-intel-feedback-pair">
                               <button

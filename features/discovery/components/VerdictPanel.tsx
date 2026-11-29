@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import type { FinalDiscoveryReport } from '../agents/types';
 import type { PricingTier } from '../types';
+import type { VaultSaveStatus } from '@/features/vault/hooks/useSaveToVault';
+import SaveToVaultButton from '@/features/vault/components/SaveToVaultButton';
 
 function formatTierLabel(tier: PricingTier): string {
   switch (tier) {
@@ -42,7 +44,7 @@ interface VerdictPanelProps {
   report: FinalDiscoveryReport;
   bookmarkedSlugs: Set<string>;
   onToggleBookmark: (slug: string) => void;
-  vaultStatus: 'idle' | 'saving' | 'saved';
+  vaultStatus: VaultSaveStatus;
   onSaveToVault: () => void;
 }
 
@@ -79,34 +81,13 @@ export default function VerdictPanel({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {vaultStatus === 'saved' ? (
-              <Link
-                href="/dashboard/vault?pillar=discovery"
-                className="zd-disc-link-btn zd-disc-link-btn--primary"
-                style={{ borderColor: 'rgba(16,185,129,0.45)', color: '#6ee7b7' }}
-              >
-                <Check size={14} />
-                <span>Saved as Discovery · Open Vault</span>
-              </Link>
-            ) : (
-              <button
-                type="button"
-                className="zd-disc-link-btn zd-disc-link-btn--primary"
-                onClick={onSaveToVault}
-                disabled={vaultStatus === 'saving'}
-              >
-                {vaultStatus === 'saving' ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : (
-                  <Archive size={14} />
-                )}
-                <span>
-                  {vaultStatus === 'saving'
-                    ? 'Saving to Vault...'
-                    : 'Save Search to Knowledge Vault'}
-                </span>
-              </button>
-            )}
+            <SaveToVaultButton
+              status={vaultStatus}
+              pillarKey="discovery"
+              variant="primary"
+              label="Save Verdict to Vault"
+              onClick={onSaveToVault}
+            />
           </div>
         </div>
 

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { getActiveWorkspaceId } from '@/features/discovery/services/catalog-repository';
 import { CareerExportVaultSchema } from '@/features/community/schemas';
 import { logCommunityActivityNonFatal } from '@/features/community/services/community-repository';
+import { saveToVault, VaultQuotaExceededError } from '@/lib/vault/save-to-vault';
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,47 +23,51 @@ export async function POST(req: NextRequest) {
     }
 
     const { kind, title, summary, contentMd, tags, reportId } = parsed.data;
-    const workspaceId = await getActiveWorkspaceId(user.id);
 
-    const { data: item, error } = await supabase
-      .from('knowledge_vault_items')
-      .insert({
-        user_id: user.id,
-        workspace_id: workspaceId,
-        source_pillar: 'community',
-        item_kind: kind === 'roadmap' ? 'portfolio_item' : 'research_note',
+    const itemType = kind === 'roadmap' ? 'career_audit' : 'scorecard';
+    const dedupeKey = reportId
+      ? `community:${itemType}:${reportId}`
+      : `community:${itemType}:${title.slice(0, 60).toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+
+    let result;
+    try {
+      result = await saveToVault(supabase, user.id, {
+        pillarKey: 'community',
+        itemType,
         title,
         summary,
+        contentMd,
         tags,
+        sourceUrl: '/dashboard/community/studio',
+        dedupeKey,
         payload: {
           careerExportKind: kind,
           reportId: reportId ?? null,
-          contentMd,
           exportedAt: new Date().toISOString(),
         },
-      })
-      .select('*')
-      .single();
-
-    if (error || !item) {
-      console.error('[career/export-vault POST]', error);
-      return NextResponse.json(
-        { error: 'Failed to export to Knowledge Vault.' },
-        { status: 500 }
-      );
+      });
+    } catch (err) {
+      if (err instanceof VaultQuotaExceededError) {
+        return NextResponse.json(
+          { error: err.message, quota: err.quota },
+          { status: 413 }
+        );
+      }
+      throw err;
     }
 
     await logCommunityActivityNonFatal({
       user,
       action: 'career_exported_to_vault',
       metadata: {
-        vault_item_id: String(item.id),
+        vault_item_id: String(result.item.id),
         kind,
         title,
+        deduplicated: String(result.deduplicated),
       },
     });
 
-    return NextResponse.json({ item }, { status: 201 });
+    return NextResponse.json({ item: result.item, quota: result.quota }, { status: result.deduplicated ? 200 : 201 });
   } catch (err) {
     console.error('[career/export-vault POST]', err);
     return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });

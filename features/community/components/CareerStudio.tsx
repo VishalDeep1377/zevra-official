@@ -29,6 +29,57 @@ import type {
   MockInterviewEvaluation,
   MockInterviewQuestion,
 } from '../types';
+import { useSaveToVault } from '@/features/vault/hooks/useSaveToVault';
+import SaveToVaultButton from '@/features/vault/components/SaveToVaultButton';
+
+function SaveCodingDrillBtn({
+  problem,
+  evaluation,
+  language,
+  code,
+}: {
+  problem: CodingDrillProblem;
+  evaluation: CodingDrillEvaluation;
+  language: string;
+  code: string;
+}) {
+  const { status, saveItem } = useSaveToVault();
+  const dedupeSlug = problem.title.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 60);
+  return (
+    <SaveToVaultButton
+      status={status}
+      pillarKey="community"
+      variant="subtle"
+      label="Save Solution to Vault"
+      onClick={() =>
+        void saveItem({
+          pillarKey: 'community',
+          itemType: 'code',
+          title: `Coding Drill (${evaluation.score}/100): ${problem.title}`,
+          summary: `${language} · Time ${evaluation.timeComplexity} · Space ${evaluation.spaceComplexity}`,
+          contentMd: [
+            `# ${problem.title} (${problem.difficulty})`,
+            '',
+            problem.promptMd,
+            '',
+            `## Solution (${language})`,
+            `\`\`\`${language}\n${code}\n\`\`\``,
+            '',
+            `## Evaluation (${evaluation.score}/100 · ${evaluation.passed ? 'Passed' : 'Needs Revision'})`,
+            `- **Time:** ${evaluation.timeComplexity}`,
+            `- **Space:** ${evaluation.spaceComplexity}`,
+            '',
+            evaluation.feedbackMd,
+          ].join('\n'),
+          tags: ['career-studio', 'coding-drill', language, problem.difficulty],
+          sourceUrl: '/dashboard/community/studio',
+          dedupeKey: `community:coding:${dedupeSlug}`,
+          payload: { problem, evaluation, language },
+        })
+      }
+    />
+  );
+}
 
 interface CareerStudioProps {
   initialReports: CommunityCareerReport[];
@@ -191,12 +242,23 @@ export function CareerStudio({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(params),
       });
-      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      const json = (await res.json().catch(() => ({}))) as { error?: string; item?: { id?: string } };
       if (!res.ok) {
         setVaultToast(json.error || 'Failed to save to Vault.');
         return;
       }
       setVaultToast('Saved to Knowledge Vault!');
+      if (typeof window !== 'undefined' && json.item?.id) {
+        window.dispatchEvent(
+          new CustomEvent('zevra:vault-saved', {
+            detail: {
+              pillarKey: 'community',
+              title: params.title,
+              itemId: json.item.id,
+            },
+          })
+        );
+      }
     } catch {
       setVaultToast('Network error saving to Vault.');
     } finally {
@@ -1103,6 +1165,16 @@ export function CareerStudio({
                   <p className="zd-comm-review-text" style={{ color: 'var(--comm-accent-text, #a7f3d0)' }}>
                     Edge cases: {drillEval.edgeCasesMissed.join('; ')}
                   </p>
+                )}
+                {drillProblem && (
+                  <div style={{ marginTop: 10 }}>
+                    <SaveCodingDrillBtn
+                      problem={drillProblem}
+                      evaluation={drillEval}
+                      language="typescript"
+                      code={drillCode}
+                    />
+                  </div>
                 )}
               </div>
             )}

@@ -1,20 +1,28 @@
+import { redirect } from 'next/navigation';
 import VaultWorkspace from '@/features/vault/components/VaultWorkspace';
 import { getUserVaultItems } from '@/features/vault/services/vault-repository';
 import { createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
-interface VaultPageProps {
-  searchParams: Promise<{ pillar?: string }>;
-}
-
-export default async function VaultPage({ searchParams }: VaultPageProps) {
-  const [{ pillar }, supabase] = await Promise.all([searchParams, createClient()]);
+export default async function VaultPage() {
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const result = user ? await getUserVaultItems(user.id) : { items: [], migrated: false };
+  if (!user) {
+    redirect('/login?next=/dashboard/vault');
+  }
 
-  return <VaultWorkspace initialItems={result.items} initialPillarFilter={pillar} />;
+  const { items, quota, migrated } = await getUserVaultItems(user.id);
+
+  return (
+    <VaultWorkspace
+      initialItems={items}
+      initialQuota={quota}
+      section="all"
+      migrated={migrated}
+    />
+  );
 }

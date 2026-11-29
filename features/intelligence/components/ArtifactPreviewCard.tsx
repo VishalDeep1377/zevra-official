@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, FileText, Loader2, Presentation } from 'lucide-react';
 import type { IntelligenceArtifact } from '../types';
+import { useSaveToVault } from '@/features/vault/hooks/useSaveToVault';
+import SaveToVaultButton from '@/features/vault/components/SaveToVaultButton';
 
 export async function downloadServerExport(params: {
   format: 'pdf' | 'docx' | 'pptx';
@@ -45,9 +47,24 @@ export function downloadMarkdownFile(title: string, markdown: string) {
 export default function ArtifactPreviewCard({ artifact }: { artifact: IntelligenceArtifact }) {
   const [slideIndex, setSlideIndex] = useState(0);
   const [exporting, setExporting] = useState<string | null>(null);
+  const { status: vaultStatus, saveItem } = useSaveToVault();
 
   const slides = artifact.payload.slides ?? [];
   const currentSlide = slides[slideIndex];
+
+  async function handleSaveArtifact() {
+    await saveItem({
+      pillarKey: 'intelligence',
+      itemType: 'artifact',
+      title: artifact.title,
+      summary: `Intelligence ${artifact.artifact_type}: ${artifact.title}`,
+      contentMd: artifact.markdown_content,
+      payload: (artifact.payload ?? {}) as Record<string, unknown>,
+      tags: ['intelligence', artifact.artifact_type],
+      sourceUrl: '/dashboard/intelligence',
+      dedupeKey: artifact.id ? `intelligence:artifact:${artifact.id}` : undefined,
+    });
+  }
 
   async function handleExport(fmt: 'pdf' | 'docx' | 'pptx' | 'md') {
     if (fmt === 'md') {
@@ -98,7 +115,14 @@ export default function ArtifactPreviewCard({ artifact }: { artifact: Intelligen
           <span>{artifact.title}</span>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
+          <SaveToVaultButton
+            status={vaultStatus}
+            pillarKey="intelligence"
+            variant="primary"
+            label="Save to Vault"
+            onClick={() => { void handleSaveArtifact(); }}
+          />
           {(['pdf', 'docx', 'pptx', 'md'] as const).map((fmt) => (
             <button
               key={fmt}

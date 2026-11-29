@@ -35,6 +35,19 @@ interface FloatingTooltipState {
   left: number;
 }
 
+/** The 9 Vault sub-routes shown in the hover flyout (All + 8 pillars) */
+const VAULT_ROUTES = [
+  { href: '/dashboard/vault',                    label: 'All Storage',    sub: 'Everything saved across pillars', num: '⊞' },
+  { href: '/dashboard/vault/intelligence',       label: 'Intelligence',   sub: 'Prompts & AI context bundles',    num: '01' },
+  { href: '/dashboard/vault/discovery',          label: 'Discovery',      sub: 'Tool verdicts & search reports',  num: '02' },
+  { href: '/dashboard/vault/learning',           label: 'Learning',       sub: 'Course notes & checkpoints',      num: '03' },
+  { href: '/dashboard/vault/development',        label: 'Development',    sub: 'Code & architecture snippets',    num: '04' },
+  { href: '/dashboard/vault/creativity',         label: 'Creativity',     sub: 'Creative prompts & assets',       num: '05' },
+  { href: '/dashboard/vault/research',           label: 'Research',       sub: 'Papers, briefs & datasets',       num: '06' },
+  { href: '/dashboard/vault/automation',         label: 'Automation',     sub: 'Workflows & trigger configs',     num: '07' },
+  { href: '/dashboard/vault/community',          label: 'Community',      sub: 'Career audits & scorecards',      num: '08' },
+] as const;
+
 /** The 5 Community sub-routes shown in the hover flyout */
 const COMMUNITY_ROUTES = [
   { href: '/dashboard/community/pulse',   label: 'Pulse',   sub: 'Showcases, Ship Logs & Q&A',           icon: Flame },
@@ -63,6 +76,13 @@ export default function SidebarNav({
   const [mobileCommOpen, setMobileCommOpen] = useState(() => pathname.startsWith('/dashboard/community'));
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const triggerRef = useRef<HTMLAnchorElement | HTMLButtonElement | null>(null);
+
+  // Vault flyout state (desktop only) & mobile accordion state
+  const [vaultFlyoutOpen, setVaultFlyoutOpen] = useState(false);
+  const [vaultFlyoutPos, setVaultFlyoutPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const [mobileVaultOpen, setMobileVaultOpen] = useState(() => pathname.startsWith('/dashboard/vault'));
+  const vaultCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const vaultTriggerRef = useRef<HTMLAnchorElement | HTMLButtonElement | null>(null);
 
   const isCompact = collapsed && !mobileOpen;
 
@@ -137,6 +157,56 @@ export default function SidebarNav({
     setFlyoutOpen(false);
     onCloseMobile();
   };
+
+  // ── Vault flyout helpers (desktop hover/focus only) ──────────────────────
+  const openVaultFlyout = (triggerEl: HTMLElement) => {
+    if (mobileOpen) return;
+    if (vaultCloseTimerRef.current) {
+      clearTimeout(vaultCloseTimerRef.current);
+      vaultCloseTimerRef.current = null;
+    }
+    const rect = triggerEl.getBoundingClientRect();
+    const top = Math.min(rect.top - 12, window.innerHeight - 460 - 16);
+    setVaultFlyoutPos({ top: Math.max(8, top), left: rect.right + 10 });
+    setVaultFlyoutOpen(true);
+  };
+
+  const scheduleVaultFlyoutClose = () => {
+    vaultCloseTimerRef.current = setTimeout(() => {
+      setVaultFlyoutOpen(false);
+    }, 150);
+  };
+
+  const cancelVaultFlyoutClose = () => {
+    if (vaultCloseTimerRef.current) {
+      clearTimeout(vaultCloseTimerRef.current);
+      vaultCloseTimerRef.current = null;
+    }
+  };
+
+  // Escape closes vault flyout
+  useEffect(() => {
+    if (!vaultFlyoutOpen) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setVaultFlyoutOpen(false);
+        (vaultTriggerRef.current as HTMLElement | null)?.focus();
+      }
+    };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [vaultFlyoutOpen]);
+
+  const handleVaultLinkClick = () => {
+    if (vaultCloseTimerRef.current) {
+      clearTimeout(vaultCloseTimerRef.current);
+      vaultCloseTimerRef.current = null;
+    }
+    setVaultFlyoutOpen(false);
+    onCloseMobile();
+  };
+
+  const isVaultActive = pathname.startsWith('/dashboard/vault');
 
   const isCommunityActive = pathname.startsWith('/dashboard/community');
 
@@ -397,14 +467,65 @@ export default function SidebarNav({
         </nav>
 
         <div className="zd-sidebar__foot">
-          <Link
-            href="/dashboard/vault"
-            className={`zd-foot-pill${pathname.startsWith('/dashboard/vault') ? ' is-active' : ''}`}
-            onClick={onCloseMobile}
-          >
-            <FolderLock size={15} aria-hidden="true" />
-            <span>Knowledge Vault</span>
-          </Link>
+          {mobileOpen ? (
+            <button
+              type="button"
+              className={`zd-foot-pill${isVaultActive ? ' is-active' : ''}`}
+              style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }}
+              aria-expanded={mobileVaultOpen || isVaultActive}
+              onClick={() => setMobileVaultOpen((prev) => !prev)}
+              ref={vaultTriggerRef as React.RefObject<HTMLButtonElement>}
+            >
+              <FolderLock size={15} aria-hidden="true" />
+              <span>Knowledge Vault</span>
+              <ChevronRight
+                size={12}
+                style={{
+                  marginLeft: 'auto',
+                  transform: mobileVaultOpen || isVaultActive ? 'rotate(90deg)' : undefined,
+                  transition: 'transform 0.18s ease',
+                }}
+                aria-hidden="true"
+              />
+            </button>
+          ) : (
+            <Link
+              href="/dashboard/vault"
+              className={`zd-foot-pill${isVaultActive ? ' is-active' : ''}`}
+              ref={vaultTriggerRef as React.RefObject<HTMLAnchorElement>}
+              onMouseEnter={(e) => {
+                cancelVaultFlyoutClose();
+                openVaultFlyout(e.currentTarget);
+              }}
+              onMouseLeave={scheduleVaultFlyoutClose}
+              onFocus={(e) => openVaultFlyout(e.currentTarget)}
+              onBlur={(e) => {
+                if (!e.relatedTarget?.closest?.('.zd-vault-flyout')) {
+                  scheduleVaultFlyoutClose();
+                }
+              }}
+            >
+              <FolderLock size={15} aria-hidden="true" />
+              <span>Knowledge Vault</span>
+            </Link>
+          )}
+
+          {/* Mobile accordion sub-list */}
+          {mobileOpen && (mobileVaultOpen || isVaultActive) && (
+            <div className="zd-nav-sublist zd-vault-nav-sublist">
+              {VAULT_ROUTES.map((r) => (
+                <Link
+                  key={r.href}
+                  href={r.href}
+                  className={`zd-nav-subitem${pathname === r.href || (r.href !== '/dashboard/vault' && pathname.startsWith(r.href)) ? ' is-active' : ''}`}
+                  onClick={handleVaultLinkClick}
+                >
+                  <span style={{ fontSize: '0.65rem', fontWeight: 760, opacity: 0.7, minWidth: 18 }}>{r.num}</span>
+                  <span>{r.label}</span>
+                </Link>
+              ))}
+            </div>
+          )}
 
           <Link
             href="/dashboard/settings"
@@ -468,6 +589,47 @@ export default function SidebarNav({
                   <span className="zd-comm-flyout__copy">
                     <span className="zd-comm-flyout__title">{r.label}</span>
                     <span className="zd-comm-flyout__sub">{r.sub}</span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>,
+          document.body
+        )}
+
+      {/* ── Knowledge Vault hover flyout popover (desktop only) ── */}
+      {mounted && vaultFlyoutOpen && !mobileOpen &&
+        createPortal(
+          <div
+            className="zd-vault-flyout zd-glass"
+            role="menu"
+            aria-label="Knowledge Vault pillars"
+            style={{
+              position: 'fixed',
+              top: vaultFlyoutPos.top,
+              left: vaultFlyoutPos.left,
+              zIndex: 98,
+            }}
+            onMouseEnter={cancelVaultFlyoutClose}
+            onMouseLeave={scheduleVaultFlyoutClose}
+          >
+            <p className="zd-vault-flyout__label">Knowledge Vault</p>
+            {VAULT_ROUTES.map((r) => {
+              const isActive = r.href === '/dashboard/vault'
+                ? pathname === '/dashboard/vault'
+                : pathname.startsWith(r.href);
+              return (
+                <Link
+                  key={r.href}
+                  href={r.href}
+                  role="menuitem"
+                  className={`zd-vault-flyout__item${isActive ? ' is-active' : ''}`}
+                  onClick={handleVaultLinkClick}
+                >
+                  <span className="zd-vault-flyout__num">{r.num}</span>
+                  <span className="zd-vault-flyout__copy">
+                    <span className="zd-vault-flyout__title">{r.label}</span>
+                    <span className="zd-vault-flyout__sub">{r.sub}</span>
                   </span>
                 </Link>
               );

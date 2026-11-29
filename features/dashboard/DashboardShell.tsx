@@ -5,6 +5,7 @@ import SidebarNav from './SidebarNav';
 import TopBar from './TopBar';
 import CommandPalette from './CommandPalette';
 import SpatialBootIntro from './SpatialBootIntro';
+import VaultSaveToast from '@/features/vault/components/VaultSaveToast';
 import type { DashboardProfile, DashboardWorkspace } from './types';
 
 const SIDEBAR_STORAGE_KEY = 'zevra_sidebar_collapsed';
@@ -178,6 +179,7 @@ export default function DashboardShell({
       </div>
 
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
+      <VaultSaveToast />
     </div>
   );
 }
