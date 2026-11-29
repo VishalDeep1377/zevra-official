@@ -155,14 +155,16 @@ export default function MissionControlStrip({
                 )}
               </div>
 
-              <div className="zd-disc-node-label">{node.shortLabel}</div>
+              <div className="zd-disc-node-copy">
+                <div className="zd-disc-node-label">{node.shortLabel}</div>
 
-              <div className="zd-disc-node-caption">
-                {node.status === 'done'
-                  ? `${node.durationMs ?? 0}ms · ${formatModelBadge(node.modelUsed)}`
-                  : node.status === 'running'
-                    ? formatModelBadge(node.modelUsed)
-                    : 'Idle'}
+                <div className="zd-disc-node-caption">
+                  {node.status === 'done'
+                    ? `${node.durationMs ?? 0}ms · ${formatModelBadge(node.modelUsed)}`
+                    : node.status === 'running'
+                      ? formatModelBadge(node.modelUsed)
+                      : 'Idle'}
+                </div>
               </div>
 
               {node.summary && (

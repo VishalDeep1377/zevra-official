@@ -96,6 +96,15 @@ export default function DiscoveryWorkspace({
   const bookmarkedSlugs = useMemo(() => new Set(bookmarkList), [bookmarkList]);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Auto-expand composer textarea as user types (matches Intelligence chat)
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
+  }, [query]);
 
   useEffect(() => {
     try {
@@ -381,50 +390,52 @@ export default function DiscoveryWorkspace({
             <Compass size={19} />
           </span>
           <h1 className="zd-disc-title">ZEVRA Discovery</h1>
-          <span
-            className="zd-disc-live-pill"
-            title={`Workspace: ${workspaceName} · ${
-              catalogSource === 'supabase' ? 'Supabase Live' : 'Verified Fallback Catalog'
-            }`}
-          >
-            <span className="zd-disc-live-dot" aria-hidden="true" />
-            <span>
-              {initialCatalog.length} Verified ·{' '}
-              {catalogSource === 'supabase' ? 'Live' : 'Seed'}
-            </span>
-          </span>
         </div>
 
         <div className="zd-disc-header-right">
-          <span
-            className="zd-disc-live-pill"
-            style={
-              quota.isExhausted
-                ? {
-                    background: 'rgba(239,68,68,0.14)',
-                    borderColor: 'rgba(248,113,113,0.42)',
-                    color: '#fecaca',
-                  }
-                : undefined
-            }
-            title={`Resets in ${formatTimeUntilReset(quota.resetsAt)}`}
-          >
-            <span>
-              {quota.tokensUsed.toLocaleString()} / {quota.tokenLimit.toLocaleString()} tok
-              {quota.isExhausted ? ` · Reset ${formatTimeUntilReset(quota.resetsAt)}` : ''}
-            </span>
-          </span>
-
-          {initialRuns.length > 0 && (
-            <button
-              type="button"
-              className="zd-disc-recent-btn"
-              onClick={() => setRecentOpen((prev) => !prev)}
+          <div className="zd-disc-header-meta">
+            <span
+              className="zd-disc-live-pill"
+              title={`Workspace: ${workspaceName} · ${
+                catalogSource === 'supabase' ? 'Supabase Live' : 'Verified Fallback Catalog'
+              }`}
             >
-              <History size={13} />
-              <span>Recent ({initialRuns.length})</span>
-            </button>
-          )}
+              <span className="zd-disc-live-dot" aria-hidden="true" />
+              <span>
+                {initialCatalog.length} {catalogSource === 'supabase' ? 'Live' : 'Seed'}
+              </span>
+            </span>
+
+            <span
+              className="zd-disc-live-pill"
+              style={
+                quota.isExhausted
+                  ? {
+                      background: 'rgba(239,68,68,0.14)',
+                      borderColor: 'rgba(248,113,113,0.42)',
+                      color: '#fecaca',
+                    }
+                  : undefined
+              }
+              title={`Resets in ${formatTimeUntilReset(quota.resetsAt)}`}
+            >
+              <span>
+                {quota.tokensUsed.toLocaleString()} / {quota.tokenLimit.toLocaleString()} tok
+                {quota.isExhausted ? ` · Reset ${formatTimeUntilReset(quota.resetsAt)}` : ''}
+              </span>
+            </span>
+
+            {initialRuns.length > 0 && (
+              <button
+                type="button"
+                className="zd-disc-recent-btn"
+                onClick={() => setRecentOpen((prev) => !prev)}
+              >
+                <History size={13} />
+                <span>Recent ({initialRuns.length})</span>
+              </button>
+            )}
+          </div>
 
           <div className="zd-disc-segmented" role="tablist" aria-label="Discovery views">
             <span
@@ -441,7 +452,7 @@ export default function DiscoveryWorkspace({
               onClick={() => setActiveTab('matchmaker')}
             >
               <Sparkles size={14} />
-              <span>7-Agent Matchmaker</span>
+              <span>AI Matchmaker</span>
             </button>
             <button
               type="button"
@@ -451,7 +462,7 @@ export default function DiscoveryWorkspace({
               onClick={() => setActiveTab('directory')}
             >
               <Database size={14} />
-              <span>Verified Directory ({initialCatalog.length})</span>
+              <span>Directory ({initialCatalog.length})</span>
             </button>
           </div>
         </div>
@@ -476,6 +487,7 @@ export default function DiscoveryWorkspace({
             }}
           >
             <textarea
+              ref={textareaRef}
               className="zd-disc-textarea"
               rows={1}
               value={query}
