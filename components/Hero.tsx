@@ -9,9 +9,8 @@ export default function Hero() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const isDesktop = window.matchMedia("(min-width: 769px)").matches;
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (isDesktop && !prefersReduced) {
+    if (!prefersReduced) {
       setShouldPlayVideo(true);
     }
   }, []);
@@ -21,7 +20,7 @@ export default function Hero() {
     const v = videoRef.current;
     if (!v) return;
     v.muted = true;
-    v.play()?.catch(() => setVideoFailed(true));
+    v.play()?.catch(() => {});
   }, [shouldPlayVideo]);
 
   return (
