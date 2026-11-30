@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/manrope";
+import { SITE_URL } from "@/lib/config";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://zevra.club"),
+  metadataBase: new URL(SITE_URL),
   title: "ZEVRA | AI & Software Development Club | SRMIST Kattankulathur",
   description:
     "ZEVRA is the AI & Software Development Club of the Department of Computer Applications, SRMIST Kattankulathur. Where intelligence evolves.",
@@ -24,7 +25,10 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: "#030303" };
+export const viewport: Viewport = {
+  themeColor: "#030303",
+  viewportFit: "cover",
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

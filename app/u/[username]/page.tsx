@@ -29,13 +29,18 @@ export async function generateMetadata({
     return {
       title: 'ZEVRA Builder Profile',
       description: 'ZEVRA AI & Builder Collective Member Profile.',
+      robots: { index: false, follow: false },
     };
   }
 
+  const isPublicProfile = result.profile.profile_visibility === 'public';
   const displayName = result.profile.full_name || `@${result.profile.username}`;
   return {
     title: `${displayName} (@${result.profile.username}) | ZEVRA`,
     description: `${displayName}’s ZEVRA Member ID Card and ${result.streak.totalContributions} 8-pillar contributions over the last 52 weeks.`,
+    robots: isPublicProfile
+      ? { index: true, follow: true }
+      : { index: false, follow: false },
   };
 }
 

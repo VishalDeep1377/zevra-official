@@ -13,25 +13,33 @@ const SIDEBAR_STORAGE_KEY = 'zevra_sidebar_collapsed';
 interface DashboardShellProps {
   profile: DashboardProfile;
   workspace: DashboardWorkspace;
+  initialCollapsed?: boolean;
   children: React.ReactNode;
 }
 
 export default function DashboardShell({
   profile,
   workspace,
+  initialCollapsed = true,
   children,
 }: DashboardShellProps) {
-  // Default to Compact 2x4 Slide-Door (172px); hydrate user preference in useEffect
-  const [collapsed, setCollapsed] = useState(true);
+  const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
-      if (saved === 'false') {
-        setCollapsed(false);
+      const hasCookie = document.cookie
+        .split('; ')
+        .some((row) => row.startsWith(`${SIDEBAR_STORAGE_KEY}=`));
+      if (!hasCookie) {
+        const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+        if (saved === 'false' || saved === 'true') {
+          const next = saved === 'true';
+          setCollapsed(next);
+          document.cookie = `${SIDEBAR_STORAGE_KEY}=${next}; path=/; max-age=31536000; SameSite=Lax`;
+        }
       }
     } catch {
       // Ignore storage errors
@@ -43,6 +51,7 @@ export default function DashboardShell({
       const next = !prev;
       try {
         window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+        document.cookie = `${SIDEBAR_STORAGE_KEY}=${next}; path=/; max-age=31536000; SameSite=Lax`;
       } catch {
         // Ignore storage errors
       }

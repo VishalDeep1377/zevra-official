@@ -1,23 +1,33 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import SafeImage from "./SafeImage";
 import InstallAppButton from "./InstallAppButton";
 
 export default function Hero() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [shouldPlayVideo, setShouldPlayVideo] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const isDesktop = window.matchMedia("(min-width: 769px)").matches;
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (isDesktop && !prefersReduced) {
+      setShouldPlayVideo(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!shouldPlayVideo) return;
     const v = videoRef.current;
     if (!v) return;
     v.muted = true;
     v.play()?.catch(() => setVideoFailed(true));
-  }, []);
+  }, [shouldPlayVideo]);
 
   return (
     <section id="top" className="hero" aria-label="ZEVRA">
       <div className="hero__poster" style={{ backgroundImage: "url('/images/zevra-poster.jpg')" }} aria-hidden="true" />
-      {!videoFailed && (
+      {shouldPlayVideo && !videoFailed && (
         <video
           ref={videoRef}
           className="hero__video"
@@ -25,7 +35,7 @@ export default function Hero() {
           muted
           loop
           playsInline
-          preload="auto"
+          preload="metadata"
           poster="/images/zevra-poster.jpg"
           aria-hidden="true"
           tabIndex={-1}

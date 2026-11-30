@@ -1,6 +1,11 @@
+import type { Metadata } from 'next';
 import {
   DiscoveryWorkspace,
 } from '@/features/discovery';
+
+export const metadata: Metadata = {
+  title: '02 Discovery',
+};
 import {
   getRecentDiscoveryRuns,
   getUserDiscoveryBookmarks,

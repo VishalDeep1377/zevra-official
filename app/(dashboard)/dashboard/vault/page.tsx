@@ -1,4 +1,9 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+
+export const metadata: Metadata = {
+  title: 'Knowledge Vault',
+};
 import VaultWorkspace from '@/features/vault/components/VaultWorkspace';
 import { getUserVaultItems } from '@/features/vault/services/vault-repository';
 import { createClient } from '@/lib/supabase/server';

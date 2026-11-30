@@ -1,4 +1,9 @@
+import type { Metadata } from 'next';
 import { IntelligenceWorkspace } from '@/features/intelligence';
+
+export const metadata: Metadata = {
+  title: '01 Intelligence',
+};
 import { loadIntelligenceBootstrap } from '@/features/intelligence/services/repository';
 import { getDashboardContext } from '@/lib/dashboard/context';
 import { getUserQuota } from '@/lib/quota/user-token-quota';

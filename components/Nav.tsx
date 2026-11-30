@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import gsap from "gsap";
 import { useDrag } from "@use-gesture/react";
 import {
@@ -120,6 +121,8 @@ export default function Nav() {
   const [open, setOpen] = useState(false);
   const [rendered, setRendered] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [mega, setMega] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
@@ -298,7 +301,14 @@ export default function Nav() {
       document.body.style.overflow = "";
 
       if (targetHash) {
-        const el = document.getElementById(targetHash.replace(/^#/, ""));
+        const normalizedHash = targetHash.startsWith("#")
+          ? targetHash
+          : `#${targetHash.replace(/^\/?#?/, "")}`;
+        if (pathname !== "/") {
+          router.push(`/${normalizedHash}`);
+          return;
+        }
+        const el = document.getElementById(normalizedHash.slice(1));
         if (el) {
           el.scrollIntoView({ behavior: "smooth", block: "start" });
           return;
@@ -333,7 +343,7 @@ export default function Nav() {
       ease: "power3.in",
       onComplete: finishClose,
     });
-  }, []);
+  }, [pathname, router]);
 
   /* ---------- GSAP staggered entrance (wrapped in gsap.context for React 19 Strict Mode) ---------- */
   useEffect(() => {
@@ -493,7 +503,7 @@ export default function Nav() {
         <div className="nav__scrim" aria-hidden="true" />
 
         <a
-          href="#top"
+          href="/#top"
           className="nav__brand"
           aria-label="ZEVRA home"
           onClick={closeAll}
@@ -513,7 +523,7 @@ export default function Nav() {
             <a
               key={l.id}
               data-id={l.id}
-              href={`#${l.id}`}
+              href={`/#${l.id}`}
               className={active === l.id ? "is-active" : undefined}
               aria-current={active === l.id ? "location" : undefined}
               onPointerEnter={(e) => e.pointerType === "mouse" && openMega(l.id)}
@@ -581,7 +591,7 @@ export default function Nav() {
             {sections.map((s, i) => (
               <a
                 key={s.id}
-                href={`#${s.id}`}
+                href={`/#${s.id}`}
                 className={`mega__card${hl === s.id ? " is-hl" : ""}${s.id === "join" ? " mega__card--join" : ""}`}
                 style={{ "--i": i } as CSSProperties}
                 onClick={closeAll}
@@ -706,7 +716,7 @@ export default function Nav() {
                         return (
                           <a
                             key={card.id}
-                            href={`#${card.id}`}
+                            href={`/#${card.id}`}
                             className={`nav-drawer__card nav-drawer__stagger${isActive ? " is-active" : ""}${isHero ? " is-hero" : ""}${isSplit ? " is-split" : ""}`}
                             aria-current={isActive ? "location" : undefined}
                             onClick={(e) => {
@@ -799,7 +809,7 @@ export default function Nav() {
                 ) : (
                   <div className="nav-drawer__dock-grid">
                     <a
-                      href="#join"
+                      href="/#join"
                       className="nav-drawer__btn nav-drawer__btn--glass"
                       onClick={(e) => {
                         e.preventDefault();

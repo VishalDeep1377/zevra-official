@@ -1,4 +1,9 @@
+import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
+
+export const metadata: Metadata = {
+  title: 'Active Journey',
+};
 import { getDashboardContext } from '@/lib/dashboard/context';
 import { getUserQuota } from '@/lib/quota/user-token-quota';
 import { getUserVaultItems } from '@/features/vault/services/vault-repository';

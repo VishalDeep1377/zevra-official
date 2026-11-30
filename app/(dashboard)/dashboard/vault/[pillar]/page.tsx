@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { PILLARS } from '@/lib/pillars/registry';
 import type { PillarKey } from '@/lib/pillars/registry';
@@ -9,6 +10,13 @@ export const dynamic = 'force-dynamic';
 
 interface VaultPillarPageProps {
   params: Promise<{ pillar: string }>;
+}
+
+export async function generateMetadata({ params }: VaultPillarPageProps): Promise<Metadata> {
+  const { pillar } = await params;
+  const matched = PILLARS.find((p) => p.key === pillar);
+  if (!matched) return { title: 'Knowledge Vault' };
+  return { title: `${matched.number} ${matched.name} · Knowledge Vault` };
 }
 
 export async function generateStaticParams() {

@@ -7,6 +7,16 @@ export const metadata: Metadata = {
   title: "Terms & Conditions | ZEVRA",
   description:
     "Terms and Conditions for ZEVRA AI & Software Development Club at SRMIST Kattankulathur.",
+  alternates: {
+    canonical: "/terms",
+  },
+  openGraph: {
+    title: "Terms & Conditions | ZEVRA",
+    description:
+      "Terms and Conditions for ZEVRA AI & Software Development Club at SRMIST Kattankulathur.",
+    url: "/terms",
+    type: "website",
+  },
 };
 
 export default function TermsPage() {

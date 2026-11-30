@@ -7,6 +7,16 @@ export const metadata: Metadata = {
   title: 'Privacy Policy | ZEVRA',
   description:
     'Plain-language privacy summary for ZEVRA — data collected, AI & infrastructure processors, retention, and your data controls.',
+  alternates: {
+    canonical: '/privacy',
+  },
+  openGraph: {
+    title: 'Privacy Policy | ZEVRA',
+    description:
+      'Plain-language privacy summary for ZEVRA — data collected, AI & infrastructure processors, retention, and your data controls.',
+    url: '/privacy',
+    type: 'website',
+  },
 };
 
 export default function PrivacyPolicyPage() {

@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useCallback } from 'react';
+import Image from 'next/image';
 import { useGesture } from '@use-gesture/react';
 import './DomeGallery.css';
 
-export type DomeGalleryImage = string | { src: string; alt?: string };
+export type DomeGalleryImage = string | { src: string; thumbSrc?: string; alt?: string };
 
 export interface DomeGalleryProps {
   images?: DomeGalleryImage[];
@@ -84,20 +85,25 @@ function buildItems(pool: DomeGalleryImage[], seg: number) {
 
   const totalSlots = coords.length;
   if (pool.length === 0) {
-    return coords.map((c) => ({ ...c, src: '', alt: '' }));
+    return coords.map((c) => ({ ...c, src: '', thumbSrc: '', alt: '' }));
   }
 
   const normalizedImages = pool.map((image) => {
     if (typeof image === 'string') {
-      return { src: image, alt: '' };
+      return { src: image, thumbSrc: image, alt: '' };
     }
-    return { src: image.src || '', alt: image.alt || '' };
+    return { src: image.src || '', thumbSrc: image.thumbSrc || image.src || '', alt: image.alt || '' };
   });
 
-  const usedImages = Array.from(
-    { length: totalSlots },
-    (_, i) => normalizedImages[i % normalizedImages.length]
-  );
+  const usedImages = Array.from({ length: totalSlots }, (_, i) => {
+    const item = normalizedImages[i % normalizedImages.length];
+    const isRepeat = i >= normalizedImages.length;
+    return {
+      src: item.src,
+      thumbSrc: item.thumbSrc,
+      alt: isRepeat ? '' : item.alt,
+    };
+  });
 
   for (let i = 1; i < usedImages.length; i++) {
     if (usedImages[i].src === usedImages[i - 1].src) {
@@ -115,6 +121,7 @@ function buildItems(pool: DomeGalleryImage[], seg: number) {
   return coords.map((c, i) => ({
     ...c,
     src: usedImages[i].src,
+    thumbSrc: usedImages[i].thumbSrc,
     alt: usedImages[i].alt,
   }));
 }
@@ -682,7 +689,14 @@ export default function DomeGallery({
                     }
                   }}
                 >
-                  <img src={it.src} draggable={false} alt={it.alt} loading="lazy" />
+                  <Image
+                    src={it.thumbSrc || it.src}
+                    alt={it.alt}
+                    fill
+                    sizes="180px"
+                    draggable={false}
+                    style={{ objectFit: 'cover' }}
+                  />
                 </div>
               </div>
             ))}
