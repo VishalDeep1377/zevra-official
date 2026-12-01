@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { getPublicCommunityAuthors } from '@/lib/community/member-stats';
 import { ensureUserProfile } from '@/features/intelligence/services/repository';
 import { logCommunityActivityNonFatal } from '@/features/community/services/community-repository';
 import { ArenaMutationSchema } from '@/features/community/schemas';
@@ -79,24 +80,9 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Fetch host profiles
+    // Fetch host profiles via SECURITY DEFINER RPC (bypasses strict auth.uid() = id RLS safely)
     const hostIds = Array.from(new Set((rawEvents ?? []).map((e) => String(e.host_id))));
-    const hostMap = new Map<string, { username: string; full_name: string; avatar_url: string | null; member_number: number | null; role: string }>();
-    if (hostIds.length > 0) {
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, username, full_name, avatar_url, member_number, role')
-        .in('id', hostIds);
-      for (const p of profiles ?? []) {
-        hostMap.set(String(p.id), {
-          username: String(p.username ?? 'builder'),
-          full_name: String(p.full_name ?? 'ZEVRA Builder'),
-          avatar_url: (p.avatar_url as string | null) ?? null,
-          member_number: p.member_number !== null ? Number(p.member_number) : null,
-          role: String(p.role ?? 'member'),
-        });
-      }
-    }
+    const hostMap = await getPublicCommunityAuthors(hostIds);
 
     const events: CommunityEvent[] = (rawEvents ?? []).map((row) => {
       const id = String(row.id);

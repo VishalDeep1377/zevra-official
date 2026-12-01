@@ -166,7 +166,7 @@ h1, h2, h3, p { margin: 0; }
 
 .mega__head {
   grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center;
-  padding: 2px 6px 6px; font-size: .62rem; letter-spacing: .24em; text-transform: uppercase; color: var(--muted);
+  padding: 2px 6px 6px; font-size: 0.75rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted);
 }
 .mega__head span:first-child { color: var(--gold-light); font-weight: 700; }
 
@@ -205,7 +205,7 @@ h1, h2, h3, p { margin: 0; }
 }
 .mega__tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; padding-top: 4px; }
 .mega__tags span {
-  padding: 2px 8px; border-radius: 999px; font-size: .62rem; letter-spacing: .05em;
+  padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; letter-spacing: .04em;
   color: var(--gold-light); border: 1px solid var(--line); background: rgba(215,173,98,.06);
 }
 .mega__go {
@@ -352,7 +352,7 @@ h1, h2, h3, p { margin: 0; }
   gap: 6px;
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   color: var(--gold-light);
@@ -448,7 +448,7 @@ h1, h2, h3, p { margin: 0; }
   background: rgba(255, 255, 255, 0.05);
   color: #8a95ad;
   font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   pointer-events: none;
 }
@@ -491,7 +491,7 @@ h1, h2, h3, p { margin: 0; }
 
 .nav-drawer__label {
   margin: 0;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -603,7 +603,7 @@ h1, h2, h3, p { margin: 0; }
 
 .nav-drawer__card-num {
   font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--gold);
 }
@@ -864,7 +864,7 @@ h1, h2, h3, p { margin: 0; }
 }
 
 .nav-drawer__motto {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: #7c8599;
   letter-spacing: 0.04em;
 }
@@ -1242,8 +1242,8 @@ h1, h2, h3, p { margin: 0; }
   gap: 8px;
   color: rgba(255,255,255,0.5);
   text-decoration: none;
-  font-size: 0.65rem;
-  letter-spacing: 0.28em;
+  font-size: 0.75rem;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
   font-weight: 600;
   text-shadow: 0 2px 10px rgba(0,0,0,0.95);
@@ -1254,6 +1254,38 @@ h1, h2, h3, p { margin: 0; }
   height: 36px;
   background: linear-gradient(180deg, var(--gold), transparent);
   animation: pulse 2.2s ease-in-out infinite;
+}
+
+@media (max-height: 450px) and (orientation: landscape) {
+  .hero {
+    min-height: 100dvh;
+    padding-top: calc(var(--nav-h) + 8px);
+    padding-bottom: 16px;
+  }
+
+  .hero__wordmark {
+    font-size: clamp(1.4rem, 3.6vw, 2.2rem);
+    margin-bottom: 6px;
+  }
+
+  .hero__title {
+    font-size: clamp(1.75rem, 4.6vw, 2.6rem);
+    margin-bottom: 8px;
+  }
+
+  .hero__sub {
+    margin-bottom: 14px;
+    padding: 4px 14px;
+    letter-spacing: 0.14em;
+  }
+
+  .hero__actions {
+    gap: 10px;
+  }
+
+  .hero__scroll {
+    display: none;
+  }
 }
 @keyframes rise  { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 @keyframes pulse { 0%,100% { transform: scaleY(0.5); opacity: 0.3; } 50% { transform: scaleY(1); opacity: 1; } }
@@ -1323,6 +1355,41 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin-bottom
   font-size: clamp(0.95rem, 1.5vw, 1.1rem);
   line-height: 1.6;
   max-width: 56ch;
+}
+
+.members-dome__stats {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.members-dome__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(215, 173, 98, 0.24);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.members-dome__stat-val {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #f3d69b;
+  letter-spacing: -0.02em;
+}
+
+.members-dome__stat-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(226, 232, 240, 0.86);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .members-dome__stage {
@@ -1492,7 +1559,7 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin-bottom
 
 .focus-bento__num {
   font-family: ui-monospace, "SFMono-Regular", monospace;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: rgba(255,255,255,0.22);
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -1524,7 +1591,7 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin-bottom
 }
 
 .focus-ui-card__pill {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   color: rgba(130,145,255,0.9);
@@ -1538,7 +1605,7 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin-bottom
 }
 
 .focus-ui-card__footer-text {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: rgba(255,255,255,0.3);
   line-height: 1.4;
 }
@@ -1624,7 +1691,7 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin-bottom
 }
 
 .focus-card__tag {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   padding: 3px 9px;
   border-radius: 999px;
@@ -1750,7 +1817,7 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin-bottom
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.22em;
   color: #f3d69b;
@@ -1837,7 +1904,7 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin-bottom
   border-radius: 999px;
   background: rgba(3, 3, 3, 0.8);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
   color: var(--gold-light);
@@ -1846,7 +1913,7 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin-bottom
 }
 
 .ident-card__tag {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--blue);
   letter-spacing: 0.04em;
@@ -2204,8 +2271,8 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin-bottom
 
 .zf__tagline {
   margin: 0.45rem 0 0;
-  font-size: 0.64rem;
-  letter-spacing: 0.32em;
+  font-size: 0.75rem;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--zf-muted);
 }

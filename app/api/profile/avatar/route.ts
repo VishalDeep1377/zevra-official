@@ -46,7 +46,7 @@ export async function POST(request: Request) {
 
   const bytes = await file.arrayBuffer();
   const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
-  const filePath = `${user.id}/avatar-${Date.now()}.${ext}`;
+  const filePath = `${user.id}/avatar.${ext}`;
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
 
   if (!uploadErr) {
     const { data: pub } = storageClient.storage.from('avatars').getPublicUrl(filePath);
-    finalAvatarUrl = pub.publicUrl;
+    finalAvatarUrl = `${pub.publicUrl}?t=${Date.now()}`;
   } else {
     // Fallback strictly capped at 150 KB when avatars bucket isn't provisioned yet
     if (file.size > MAX_FALLBACK_DATA_URL_BYTES) {

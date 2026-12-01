@@ -7,6 +7,7 @@ export const metadata: Metadata = {
 import { getDashboardContext } from '@/lib/dashboard/context';
 import { getUserQuota } from '@/lib/quota/user-token-quota';
 import { getUserVaultItems } from '@/features/vault/services/vault-repository';
+import { getMemberStats } from '@/lib/community/member-stats';
 import DashboardHomeClient from '@/features/dashboard/DashboardHomeClient';
 import type { PillarActivityLog } from '@/features/dashboard/types';
 
@@ -18,6 +19,7 @@ export default async function DashboardHubPage() {
     { data: authData },
     { data: logsData, count },
     vaultResult,
+    memberStats,
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase
@@ -27,6 +29,7 @@ export default async function DashboardHubPage() {
       .order('created_at', { ascending: false })
       .limit(40),
     getUserVaultItems(userId, { limit: 16 }),
+    getMemberStats(),
   ]);
 
   const tokenQuota = authData.user ? await getUserQuota(authData.user) : null;
@@ -41,6 +44,7 @@ export default async function DashboardHubPage() {
       tokenQuota={tokenQuota}
       vaultQuota={vaultResult.quota}
       vaultItems={vaultResult.items}
+      memberStats={memberStats}
     />
   );
 }

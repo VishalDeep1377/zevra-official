@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { buildRateLimitHeaders, checkRateLimit } from '@/lib/ratelimit';
 import { CareerExportVaultSchema } from '@/features/community/schemas';
 import { logCommunityActivityNonFatal } from '@/features/community/services/community-repository';
 import { saveToVault, VaultQuotaExceededError } from '@/lib/vault/save-to-vault';
@@ -13,6 +14,14 @@ export async function POST(req: NextRequest) {
 
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rl = await checkRateLimit('dashboardApi', user.id);
+    if (!rl.success) {
+      return NextResponse.json(
+        { error: `Too many requests. Please wait ${rl.retryAfter}s.` },
+        { status: 429, headers: buildRateLimitHeaders(rl) }
+      );
     }
 
     const rawBody = await req.json().catch(() => null);

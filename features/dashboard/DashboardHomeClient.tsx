@@ -9,10 +9,13 @@ import {
   FolderLock,
   Gauge,
   MoreHorizontal,
+  UserPlus,
+  Users,
 } from 'lucide-react';
 import { PILLARS } from '@/lib/pillars/registry';
 import type { UserTokenQuota } from '@/lib/quota/types';
 import type { VaultQuotaSummary } from '@/lib/vault/quota';
+import type { MemberStats } from '@/lib/community/member-stats';
 import type { KnowledgeVaultItem } from '@/features/vault/types';
 import ActiveJourneyHub from './ActiveJourneyHub';
 import type { DashboardProfile, DashboardWorkspace, PillarActivityLog } from './types';
@@ -25,6 +28,7 @@ interface DashboardHomeClientProps {
   tokenQuota: UserTokenQuota | null;
   vaultQuota: VaultQuotaSummary | null;
   vaultItems: KnowledgeVaultItem[];
+  memberStats?: MemberStats;
 }
 
 export default function DashboardHomeClient({
@@ -35,6 +39,7 @@ export default function DashboardHomeClient({
   tokenQuota,
   vaultQuota,
   vaultItems,
+  memberStats,
 }: DashboardHomeClientProps) {
   const [activeStageIndex, setActiveStageIndex] = useState(0);
 
@@ -212,6 +217,19 @@ export default function DashboardHomeClient({
                 <strong>7-Agent</strong>
                 <span>Tool Finder</span>
               </div>
+            </Link>
+          </div>
+
+          <div className="zd-metrics-community" aria-label="Club Community Reach">
+            <Link href="/dashboard/community/pulse" className="zd-metrics-community__pill">
+              <Users size={13} aria-hidden="true" />
+              <strong>{memberStats?.profilesCount ?? 0}</strong>
+              <span>Active Builders</span>
+            </Link>
+            <Link href="/dashboard/community/squads" className="zd-metrics-community__pill">
+              <UserPlus size={13} aria-hidden="true" />
+              <strong>{memberStats?.applicationsCount ?? 0}</strong>
+              <span>Club Applicants</span>
             </Link>
           </div>
         </section>

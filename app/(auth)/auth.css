@@ -353,6 +353,14 @@
   color: #b8bec9;
 }
 
+.za-foot-note .za-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 6px 4px;
+  line-height: 1.25;
+}
+
 /* Password Strength Meter */
 .za-strength {
   display: grid;
@@ -590,7 +598,8 @@
   align-items: center;
   gap: 6px;
   margin-left: 8px;
-  padding: 5px 11px;
+  min-height: 36px;
+  padding: 6px 10px;
   border-radius: 999px;
   font-size: 0.76rem;
   font-weight: 600;
@@ -1008,10 +1017,6 @@
     right: 16px;
   }
 
-  .za-lamp-back span {
-    display: none;
-  }
-
   .za-lamp-stage {
     flex: 0 0 auto;
     padding-top: 86px;
@@ -1037,6 +1042,38 @@
 
   .za-lamp-scene[data-lamp="on"] .za-lamp-card-wrap {
     transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 640px) {
+  .za-lamp-scene {
+    min-height: 100dvh;
+  }
+
+  .za-lamp-stage {
+    padding-top: 66px;
+    padding-bottom: 6px;
+  }
+
+  .za-lamp-rig {
+    transform: scale(0.76);
+  }
+
+  .za-lamp-stem {
+    height: 155px;
+  }
+
+  .za-lamp-card-col {
+    padding: 4px 16px 24px;
+  }
+
+  .za-lamp-card .za-card {
+    padding: 20px 18px;
+  }
+
+  .za-foot-note {
+    margin-top: 14px;
+    line-height: 1.4;
   }
 }
 

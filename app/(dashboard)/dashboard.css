@@ -2060,6 +2060,45 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.zd-metrics-community {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.zd-metrics-community__pill {
+  flex: 1 1 140px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: rgba(226, 232, 240, 0.9);
+  text-decoration: none;
+  font-size: 0.74rem;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.zd-metrics-community__pill:hover {
+  background: rgba(215, 173, 98, 0.1);
+  border-color: rgba(215, 173, 98, 0.34);
+}
+
+.zd-metrics-community__pill strong {
+  color: #f3d69b;
+  font-weight: 760;
+}
+
+.zd-metrics-community__pill span {
+  color: rgba(148, 163, 184, 0.9);
+  font-size: 0.71rem;
+}
+
 .zd-metric-cell {
   display: flex;
   align-items: center;

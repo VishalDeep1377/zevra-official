@@ -86,7 +86,29 @@ export async function POST(request: Request) {
     );
   }
 
-  const vectors = await embedTexts768(chunks.map((c) => c.content));
+  let vectors: number[][];
+  try {
+    vectors = await embedTexts768(chunks.map((c) => c.content));
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err ?? '');
+    const isRateLimit =
+      msg.includes('429') ||
+      msg.includes('RESOURCE_EXHAUSTED') ||
+      /rate|quota/i.test(msg);
+
+    if (isRateLimit) {
+      return NextResponse.json(
+        { error: 'AI embedding service is busy right now. Please retry in a few seconds.' },
+        { status: 429 }
+      );
+    }
+
+    console.error('[intelligence/documents/upload] embedding failed:', msg);
+    return NextResponse.json(
+      { error: 'Unable to index PDF embeddings right now. Please try again.' },
+      { status: 502 }
+    );
+  }
 
   await ensureUserProfile(user);
 

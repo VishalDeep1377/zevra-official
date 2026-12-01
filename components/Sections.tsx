@@ -9,6 +9,7 @@ import ShaderCard from "./ShaderCard";
 import DomeGallery from "./DomeGallery";
 import ZevraLogo3D from "./ZevraLogo3D";
 import { activities, focusAreas, identityItems, memberGalleryImages, JOIN_ENDPOINT } from "@/lib/config";
+import type { MemberStats } from "@/lib/community/member-stats";
 
 function ASCIIBackground({ shape = "horizon" }: { shape?: GradientASCIIShape }) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -114,8 +115,10 @@ function JoinModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-export default function Sections() {
+export default function Sections({ memberStats }: { memberStats?: MemberStats }) {
   const [joinOpen, setJoinOpen] = useState(false);
+  const activeBuilders = memberStats?.profilesCount ?? 0;
+  const clubApplicants = memberStats?.applicationsCount ?? 0;
   const focusCardRef = useRef<HTMLElement | null>(null);
 
   return (
@@ -298,6 +301,16 @@ export default function Sections() {
           <p className="lead members-dome__lead">
             Drag to explore our 3D member dome. Click any tile to inspect and meet the contributors shaping the club.
           </p>
+          <div className="members-dome__stats" aria-label="Live ZEVRA community metrics">
+            <div className="members-dome__stat">
+              <span className="members-dome__stat-val">{activeBuilders}</span>
+              <span className="members-dome__stat-label">Active Builders</span>
+            </div>
+            <div className="members-dome__stat">
+              <span className="members-dome__stat-val">{clubApplicants}</span>
+              <span className="members-dome__stat-label">Club Applicants</span>
+            </div>
+          </div>
         </div>
 
         <div className="members-dome__stage">

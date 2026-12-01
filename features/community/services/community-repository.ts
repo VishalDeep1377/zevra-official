@@ -2,6 +2,7 @@ import type { User } from '@supabase/supabase-js';
 import { ensureUserProfile } from '@/features/intelligence/services/repository';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
+import { getPublicCommunityAuthors } from '@/lib/community/member-stats';
 import type {
   CollabListingStatus,
   CollabRequestStatus,
@@ -59,24 +60,13 @@ async function fetchAuthorsMap(
   userIds: string[]
 ): Promise<Map<string, CommunityAuthor>> {
   const map = new Map<string, CommunityAuthor>();
-  const uniqueIds = Array.from(new Set(userIds.filter(Boolean)));
-  if (uniqueIds.length === 0) return map;
-
-  try {
-    const supabase = await createClient();
-    const { data } = await supabase
-      .from('profiles')
-      .select(AUTHOR_SELECT)
-      .in('id', uniqueIds);
-
-    for (const row of data ?? []) {
-      const id = String(row.id);
-      map.set(id, normalizeAuthor(row as Record<string, unknown>, id));
-    }
-  } catch {
-    // Non-fatal
+  const rowsMap = await getPublicCommunityAuthors(userIds);
+  for (const [id, row] of rowsMap.entries()) {
+    map.set(
+      id,
+      normalizeAuthor(row as unknown as Record<string, unknown>, id)
+    );
   }
-
   return map;
 }
 
