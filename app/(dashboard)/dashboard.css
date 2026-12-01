@@ -1356,6 +1356,8 @@
 .zd-content {
   padding: 14px 16px 16px 16px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 16px;
   align-content: start;
 }

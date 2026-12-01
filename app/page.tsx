@@ -45,7 +45,7 @@ const jsonLd = {
         name: "FSH Block 2 Seminar Hall, SRMIST KTR",
         address: {
           "@type": "PostalAddress",
-          streetAddress: "FSH Block 2 Seminar Hall, SRMIST Kattankulathur",
+          streetAddress: "FLABS Block 2 Seminar Hall, SRMIST Kattankulathur",
           addressLocality: "Chennai",
           addressRegion: "TN",
           addressCountry: "IN",

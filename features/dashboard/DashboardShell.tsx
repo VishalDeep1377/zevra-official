@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import SidebarNav from './SidebarNav';
 import TopBar from './TopBar';
 import CommandPalette from './CommandPalette';
-import SpatialBootIntro from './SpatialBootIntro';
 import VaultSaveToast from '@/features/vault/components/VaultSaveToast';
 import type { DashboardProfile, DashboardWorkspace } from './types';
 
@@ -155,8 +154,6 @@ export default function DashboardShell({
         </svg>
         <div className="zd-aurora-grain" />
       </div>
-
-      <SpatialBootIntro />
 
       {mobileOpen && (
         <div

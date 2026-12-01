@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import GoogleOAuthButton, { GitHubOAuthButton } from '@/features/auth/GoogleOAuthButton';
 import TurnstileWidget from '@/features/auth/TurnstileWidget';
 import LampLoginRig from '@/features/auth/components/LampLoginRig';
+import ModernLoader from '@/components/ui/ModernLoader';
 import { sanitizeRedirectPath } from '@/lib/security/redirect-guard';
 
 function LoginContent() {
@@ -84,9 +85,10 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="za-lamp-scene" data-lamp="off">
-          <section className="za-card" style={{ margin: 'auto' }}>
-            <p className="za-card__sub">Loading sign-in...</p>
-          </section>
+          <ModernLoader
+            variant="inline"
+            words={['Preparing sign-in...', 'Connecting workspace...', 'Almost ready...']}
+          />
         </div>
       }
     >

@@ -8,6 +8,20 @@ import { ArenaMutationSchema } from '@/features/community/schemas';
 import { notify } from '@/features/notifications/notify';
 import type { CommunityEvent, CommunityEventSubmission } from '@/features/community/types';
 
+const DB_TO_UI_EVENT_TYPE: Record<string, CommunityEvent['event_type']> = {
+  hackathon: 'hackathon',
+  innovation_challenge: 'innovation_challenge',
+  club_event: 'club_event',
+  challenge: 'innovation_challenge',
+  event: 'club_event',
+};
+
+const UI_TO_LEGACY_EVENT_TYPE: Record<string, string> = {
+  hackathon: 'hackathon',
+  innovation_challenge: 'challenge',
+  club_event: 'event',
+};
+
 // ── GET — List events with submission counts ───────────────────────────────
 
 export async function GET(req: NextRequest) {
@@ -112,7 +126,8 @@ export async function GET(req: NextRequest) {
         id,
         host_id: hostId,
         title: String(row.title),
-        event_type: (row.event_type as CommunityEvent['event_type']) ?? 'club_event',
+        event_type:
+          DB_TO_UI_EVENT_TYPE[String(row.event_type ?? '')] ?? 'club_event',
         problem_brief_md: String(row.problem_brief_md ?? ''),
         tech_tags: Array.isArray(row.tech_tags) ? row.tech_tags.map(String) : [],
         starts_at: String(row.starts_at),
@@ -167,26 +182,52 @@ export async function POST(req: NextRequest) {
 
     // ── Action 1: create_event ─────────────────────────────────────────────
     if (body.action === 'create_event') {
-      const { data: eventRow, error: insertErr } = await supabase
+      const baseEventPayload = {
+        title: body.title,
+        event_type: body.event_type,
+        problem_brief_md: body.problem_brief_md,
+        tech_tags: body.tech_tags,
+        starts_at: body.starts_at,
+        ends_at: body.ends_at,
+        badge_reward_slug: body.badge_reward_slug ?? null,
+      };
+
+      let { data: eventRow, error: insertErr } = await supabase
         .from('community_events')
         .insert({
+          ...baseEventPayload,
           host_id: user.id,
-          title: body.title,
-          event_type: body.event_type,
-          problem_brief_md: body.problem_brief_md,
-          tech_tags: body.tech_tags,
-          starts_at: body.starts_at,
-          ends_at: body.ends_at,
-          badge_reward_slug: body.badge_reward_slug ?? null,
           status: 'active',
         })
         .select('*')
         .single();
 
+      // Graceful fallback if migration 014 hasn't been applied yet in Supabase
+      if (insertErr && (insertErr.code === 'PGRST204' || insertErr.code === '42703' || insertErr.code === '23514')) {
+        const admin = createAdminClient();
+        const legacyPayload = {
+          ...baseEventPayload,
+          event_type: UI_TO_LEGACY_EVENT_TYPE[body.event_type] ?? 'event',
+        };
+        const retry = await admin
+          .from('community_events')
+          .insert(legacyPayload)
+          .select('*')
+          .single();
+        eventRow = retry.data;
+        insertErr = retry.error;
+      }
+
       if (insertErr || !eventRow) {
         console.error('[arena POST create_event]', insertErr);
         return NextResponse.json({ error: 'Failed to create event.' }, { status: 500 });
       }
+
+      const normalizedEvent = {
+        ...eventRow,
+        event_type:
+          DB_TO_UI_EVENT_TYPE[String(eventRow.event_type ?? '')] ?? body.event_type,
+      };
 
       await logCommunityActivityNonFatal({
         user,
@@ -198,7 +239,7 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      return NextResponse.json({ event: eventRow }, { status: 201 });
+      return NextResponse.json({ event: normalizedEvent }, { status: 201 });
     }
 
     // ── Action 2: submit_entry ─────────────────────────────────────────────
@@ -222,23 +263,37 @@ export async function POST(req: NextRequest) {
       }
 
       // Upsert submission (one per user per event)
-      const { data: subRow, error: subErr } = await supabase
+      const baseSubmissionPayload = {
+        event_id: body.event_id,
+        user_id: user.id,
+        team_name: body.team_name ?? null,
+        repo_url: body.repo_url,
+        demo_url: body.demo_url ?? null,
+        notes_md: body.notes_md ?? '',
+        verified: false,
+      };
+
+      let { data: subRow, error: subErr } = await supabase
         .from('community_event_submissions')
         .upsert(
           {
-            event_id: body.event_id,
-            user_id: user.id,
-            team_name: body.team_name ?? null,
-            repo_url: body.repo_url,
-            demo_url: body.demo_url ?? null,
-            notes_md: body.notes_md ?? null,
+            ...baseSubmissionPayload,
             status: 'submitted',
-            verified: false,
           },
           { onConflict: 'event_id,user_id' }
         )
         .select('*')
         .single();
+
+      if (subErr && (subErr.code === 'PGRST204' || subErr.code === '42703')) {
+        const retry = await supabase
+          .from('community_event_submissions')
+          .upsert(baseSubmissionPayload, { onConflict: 'event_id,user_id' })
+          .select('*')
+          .single();
+        subRow = retry.data;
+        subErr = retry.error;
+      }
 
       if (subErr || !subRow) {
         console.error('[arena POST submit_entry]', subErr);

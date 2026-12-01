@@ -9,15 +9,16 @@ import {
   Download,
   ExternalLink,
   FolderLock,
+  MoreHorizontal,
   PencilLine,
   Pin,
   PinOff,
   Plus,
   Search,
-  Star,
   Trash2,
   X,
 } from 'lucide-react';
+import { PillarIcon } from '@/features/dashboard/PillarIcon';
 import type { PillarKey } from '@/lib/pillars/registry';
 import { PILLARS } from '@/lib/pillars/registry';
 import type { KnowledgeVaultItem, VaultSortOrder } from '../types';
@@ -390,6 +391,7 @@ export default function VaultWorkspace({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [inspecting, setInspecting] = useState<KnowledgeVaultItem | null>(null);
   const [showNewNote, setShowNewNote] = useState(false);
+  const [newNotePillar, setNewNotePillar] = useState<PillarKey | undefined>(undefined);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // ── Filter & sort items client-side ─────────────────────────────────────
@@ -516,7 +518,10 @@ export default function VaultWorkspace({
           <button
             type="button"
             className="zd-vault-btn zd-vault-btn--primary"
-            onClick={() => setShowNewNote(true)}
+            onClick={() => {
+              setNewNotePillar(undefined);
+              setShowNewNote(true);
+            }}
           >
             <Plus size={14} /> New Note
           </button>
@@ -535,6 +540,14 @@ export default function VaultWorkspace({
           <div className="zd-vault-pillar-grid">
             {PILLARS.map((pillar) => {
               const pData = quota?.byPillar?.[pillar.key];
+              const itemCount = pData?.count ?? 0;
+              const usedBytes = pData?.bytes ?? 0;
+              const totalUsedBytes = quota?.usedBytes ?? 0;
+              const sharePct =
+                totalUsedBytes > 0 && usedBytes > 0
+                  ? Math.max(2, Math.round((usedBytes / totalUsedBytes) * 100))
+                  : 0;
+
               return (
                 <Link
                   key={pillar.key}
@@ -542,21 +555,60 @@ export default function VaultWorkspace({
                   className="zd-vault-pillar-card zd-vault-card"
                   style={{ '--pcard-accent': pillar.accent } as React.CSSProperties}
                 >
-                  <div className="zd-vault-pillar-card__head">
-                    <span className="zd-vault-pillar-card__badge">{pillar.number}</span>
-                    <Star size={12} style={{ color: pillar.accent, opacity: 0.5 }} />
-                  </div>
-                  <div>
-                    <p className="zd-vault-pillar-card__name">{pillar.name}</p>
-                    <p className="zd-vault-pillar-card__sub">{pillar.subtitle}</p>
-                  </div>
-                  <div className="zd-vault-pillar-card__stats">
-                    <span className="zd-vault-pillar-card__stat">
-                      {pData?.count ?? 0} items
+                  <div className="zd-vault-pcard__head">
+                    <span className="zd-vault-pillar-card__badge">
+                      Pillar {pillar.number}
                     </span>
-                    <span style={{ opacity: 0.4 }}>·</span>
-                    <span className="zd-vault-pillar-card__stat">
-                      {pData?.bytes ? formatBytes(pData.bytes) : '0 B'}
+                    <MoreHorizontal
+                      size={16}
+                      style={{ color: pillar.accent, opacity: 0.72 }}
+                      aria-hidden="true"
+                    />
+                  </div>
+
+                  <div className="zd-vault-pcard__body">
+                    <h3 className="zd-vault-pillar-card__name">{pillar.name}</h3>
+                    <p className="zd-vault-pillar-card__sub">{pillar.subtitle}</p>
+
+                    <div className="zd-vault-pcard__progress">
+                      <span className="zd-vault-pcard__progress-label">Storage Share</span>
+                      <div className="zd-vault-pcard__bar-track" aria-hidden="true">
+                        <div
+                          className="zd-vault-pcard__bar-fill"
+                          style={{ width: `${sharePct}%` }}
+                        />
+                      </div>
+                      <span className="zd-vault-pcard__progress-val">{sharePct}%</span>
+                    </div>
+                  </div>
+
+                  <div className="zd-vault-pcard__footer">
+                    <div className="zd-vault-pcard__actions">
+                      <span
+                        className="zd-vault-pcard__icon-orb"
+                        style={{ color: pillar.accent }}
+                        aria-hidden="true"
+                      >
+                        <PillarIcon pillarKey={pillar.key} size={14} />
+                      </span>
+                      <button
+                        type="button"
+                        className="zd-vault-pcard__add"
+                        aria-label={`New note in ${pillar.name}`}
+                        title={`New note in ${pillar.name}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setNewNotePillar(pillar.key);
+                          setShowNewNote(true);
+                        }}
+                      >
+                        <Plus size={14} aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <span className="zd-vault-pcard__pill">
+                      {itemCount} {itemCount === 1 ? 'item' : 'items'} · {formatBytes(usedBytes)}
                     </span>
                   </div>
                 </Link>
@@ -733,8 +785,11 @@ export default function VaultWorkspace({
       {/* ── New Note Modal ── */}
       {showNewNote && (
         <NewNoteModal
-          currentSection={section}
-          onClose={() => setShowNewNote(false)}
+          currentSection={newNotePillar ?? section}
+          onClose={() => {
+            setShowNewNote(false);
+            setNewNotePillar(undefined);
+          }}
           onSaved={(item) => {
             setItems((prev) => [item, ...prev]);
             if (quota) setQuota({ ...quota, usedItems: quota.usedItems + 1 });

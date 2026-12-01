@@ -1,10 +1,14 @@
+import ModernLoader from '@/components/ui/ModernLoader';
+
 export default function CreativityLoading() {
   return (
-    <div className="zd-hero-banner">
-      <div>
-        <p className="zd-eyebrow">ZEVRA Pillar</p>
-        <h1 className="zd-page-title">Loading Creativity...</h1>
-      </div>
-    </div>
+    <ModernLoader
+      variant="inline"
+      words={[
+        'Loading 05 Creative Studio...',
+        'Preparing design workspace...',
+        'Almost ready...',
+      ]}
+    />
   );
 }
