@@ -383,13 +383,19 @@ export default function Sections() {
         <ASCIIBackground shape="horizon" />
         <div className="wrap event">
           <div>
-            <p className="eyebrow">Inauguration</p>
+            <p className="eyebrow">Milestone 01 · Completed</p>
             <h2 id="event-h">AI Club Inauguration</h2>
+            <div style={{ marginTop: 20 }}>
+              <Link href="/events/inauguration" className="btn btn--gold">
+                <span>Relive the Inauguration</span>
+                <ArrowRight size={15} aria-hidden="true" style={{ marginLeft: 8 }} />
+              </Link>
+            </div>
           </div>
           <dl className="event__facts">
             <div><dt>Date</dt><dd>02 December 2026</dd></div>
-            <div><dt>Time</dt><dd>10:00 AM</dd></div>
             <div><dt>Venue</dt><dd>FSH Block 2 Seminar Hall, SRMIST KTR</dd></div>
+            <div><dt>Impact</dt><dd>200+ Student Builders &amp; Innovators</dd></div>
           </dl>
           <ul className="event__people">
             <li><span>Organizing chair</span>Dr. S. Albert Antony Raj, Professor and Deputy Dean, College of Liberal Arts and Business Science, SRMIST KTR</li>
