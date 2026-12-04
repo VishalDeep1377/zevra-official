@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import SafeImage from "./SafeImage";
 import HoloMosaic from "./HoloMosaic";
@@ -123,6 +124,7 @@ function JoinModal({ open, onClose }: { open: boolean; onClose: () => void }) {
 }
 
 export default function Sections() {
+  const router = useRouter();
   const [joinOpen, setJoinOpen] = useState(false);
   const focusCardRef = useRef<HTMLElement | null>(null);
 
@@ -254,7 +256,8 @@ export default function Sections() {
                 "Tech mixers & community meetups",
                 "Campus-wide innovation summits",
               ]}
-              buttonText="Connect With Us"
+              buttonText="Explore Inauguration →"
+              onButtonClick={() => router.push("/events/inauguration")}
             />
 
             <ShaderCard
