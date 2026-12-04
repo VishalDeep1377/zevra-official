@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import SafeImage from "./SafeImage";
 import HoloMosaic from "./HoloMosaic";
 import GradientASCII, { type GradientASCIIShape } from "./GradientASCII";
@@ -7,9 +9,7 @@ import NetworkGlobe from "./NetworkGlobe";
 import LaserFlow from "./LaserFlow";
 import ShaderCard from "./ShaderCard";
 import DomeGallery from "./DomeGallery";
-import ZevraLogo3D from "./ZevraLogo3D";
 import { activities, focusAreas, identityItems, memberGalleryImages, JOIN_ENDPOINT } from "@/lib/config";
-import type { MemberStats } from "@/lib/community/member-stats";
 
 function ASCIIBackground({ shape = "horizon" }: { shape?: GradientASCIIShape }) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -50,6 +50,7 @@ function JoinModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "unconnected">("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const [phone, setPhone] = useState("");
 
   useEffect(() => {
     const d = ref.current;
@@ -64,13 +65,18 @@ function JoinModal({ open, onClose }: { open: boolean; onClose: () => void }) {
     setStatus("sending");
     setErrorMessage("");
     try {
+      const payload = {
+        ...Object.fromEntries(new FormData(e.currentTarget)),
+        phone: phone.trim(),
+      };
       const res = await fetch(JOIN_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(Object.fromEntries(new FormData(e.currentTarget))),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
         setStatus("sent");
+        setPhone("");
         formRef.current?.reset();
       } else {
         const data = await res.json().catch(() => null);
@@ -90,6 +96,7 @@ function JoinModal({ open, onClose }: { open: boolean; onClose: () => void }) {
         <p className="muted">Tell us who you are and what you want to build. We will get back to you.</p>
         <label>Full name<input name="name" required autoComplete="name" /></label>
         <label>SRM email<input name="email" type="email" required autoComplete="email" /></label>
+        <label>Phone number<input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} required /></label>
         <label>Register number<input name="registerNumber" required /></label>
         <label>Year and programme<input name="programme" placeholder="e.g. 2nd year, BCA" required /></label>
         <label>What are you most keen to work on?
@@ -115,10 +122,8 @@ function JoinModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-export default function Sections({ memberStats }: { memberStats?: MemberStats }) {
+export default function Sections() {
   const [joinOpen, setJoinOpen] = useState(false);
-  const activeBuilders = memberStats?.profilesCount ?? 0;
-  const clubApplicants = memberStats?.applicationsCount ?? 0;
   const focusCardRef = useRef<HTMLElement | null>(null);
 
   return (
@@ -172,7 +177,13 @@ export default function Sections({ memberStats }: { memberStats?: MemberStats })
             <p className="lead focus-laser__lead">
               From foundational machine learning to scalable full-stack software, we turn technical ambition into production-ready engineering.
             </p>
-            <a href="#join" className="btn btn--gold">Join the club</a>
+            <div className="focus-laser__actions">
+              <a href="#join" className="btn btn--gold">Join the club</a>
+              <Link href="/login" className="btn btn--glass">
+                <span>Sign In to MY ZEVRA</span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
           {/* Right column — the floating UI card that LaserFlow lands on */}
@@ -232,18 +243,18 @@ export default function Sections({ memberStats }: { memberStats?: MemberStats })
 
           <div className="activities-shader-grid">
             <ShaderCard
-              variant="gold"
-              tag="Hands-on · Architecture"
-              icon="⚡"
-              title="Workshops & Tech Talks"
-              subtitle="Practical deep-dives into AI tools, frameworks, and modern software architecture."
+              variant="cyan"
+              tag="Network · Showcase"
+              icon="⬡"
+              title="Community Events"
+              subtitle="Networking sessions, showcases, and campus-wide tech initiatives."
               features={[
-                "Generative AI & LLM integration",
-                "Scalable microservices & cloud",
-                "Live coding & architecture reviews",
-                "Guest sessions from industry leads",
+                "Semester project demo days",
+                "Peer code reviews & pair builds",
+                "Tech mixers & community meetups",
+                "Campus-wide innovation summits",
               ]}
-              buttonText="Explore Workshops"
+              buttonText="Connect With Us"
             />
 
             <ShaderCard
@@ -262,6 +273,21 @@ export default function Sections({ memberStats }: { memberStats?: MemberStats })
             />
 
             <ShaderCard
+              variant="gold"
+              tag="Hands-on · Architecture"
+              icon="⚡"
+              title="Workshops & Tech Talks"
+              subtitle="Practical deep-dives into AI tools, frameworks, and modern software architecture."
+              features={[
+                "Generative AI & LLM integration",
+                "Scalable microservices & cloud",
+                "Live coding & architecture reviews",
+                "Guest sessions from industry leads",
+              ]}
+              buttonText="Explore Workshops"
+            />
+
+            <ShaderCard
               variant="amber"
               tag="Competitive · Benchmarks"
               icon="✦"
@@ -275,21 +301,6 @@ export default function Sections({ memberStats }: { memberStats?: MemberStats })
               ]}
               buttonText="Join Challenges"
             />
-
-            <ShaderCard
-              variant="cyan"
-              tag="Network · Showcase"
-              icon="⬡"
-              title="Community Events"
-              subtitle="Networking sessions, showcases, and campus-wide tech initiatives."
-              features={[
-                "Semester project demo days",
-                "Peer code reviews & pair builds",
-                "Tech mixers & community meetups",
-                "Campus-wide innovation summits",
-              ]}
-              buttonText="Connect With Us"
-            />
           </div>
         </div>
       </section>
@@ -301,16 +312,6 @@ export default function Sections({ memberStats }: { memberStats?: MemberStats })
           <p className="lead members-dome__lead">
             Drag to explore our 3D member dome. Click any tile to inspect and meet the contributors shaping the club.
           </p>
-          <div className="members-dome__stats" aria-label="Live ZEVRA community metrics">
-            <div className="members-dome__stat">
-              <span className="members-dome__stat-val">{activeBuilders}</span>
-              <span className="members-dome__stat-label">Active Builders</span>
-            </div>
-            <div className="members-dome__stat">
-              <span className="members-dome__stat-val">{clubApplicants}</span>
-              <span className="members-dome__stat-label">Club Applicants</span>
-            </div>
-          </div>
         </div>
 
         <div className="members-dome__stage">
@@ -333,18 +334,12 @@ export default function Sections({ memberStats }: { memberStats?: MemberStats })
           <NetworkGlobe interactive={false} autoRotateSpeed={0.0015} />
         </div>
         <div className="wrap identity__content">
-          <div className="identity__hero-split">
-            <div className="identity__header">
-              <p className="eyebrow">Club identity</p>
-              <h2>Crafted with purpose.</h2>
-              <p className="lead identity__lead">
-                Physical tokens, publication archives, and creative artifacts that embody the spirit of innovation.
-                Drag our 3D emblem to inspect the constellation sphere and orbital signature.
-              </p>
-            </div>
-            <div className="identity__logo-stage">
-              <ZevraLogo3D />
-            </div>
+          <div className="identity__header">
+            <p className="eyebrow">Club identity</p>
+            <h2>Crafted with purpose.</h2>
+            <p className="lead identity__lead">
+              Physical tokens, publication archives, and creative artifacts that embody the spirit of innovation.
+            </p>
           </div>
           <div className="identity__bento">
             {identityItems.map((it, idx) => {
@@ -436,6 +431,12 @@ export default function Sections({ memberStats }: { memberStats?: MemberStats })
           <h2>Join ZEVRA</h2>
           <p className="lead">Be a part of the next big step in technology.</p>
           <button className="btn btn--gold btn--lg" onClick={() => setJoinOpen(true)}>Become a member</button>
+          <p className="join__signin-prompt">
+            Already a member?
+            <Link href="/login" className="join__signin-link">
+              Sign in to MY ZEVRA &rarr;
+            </Link>
+          </p>
         </div>
       </section>
 

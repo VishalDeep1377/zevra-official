@@ -1,17 +1,49 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { z } from 'zod';
 import {
   buildRateLimitHeaders,
   checkRateLimit,
   getClientIp,
 } from '@/lib/ratelimit';
 
-const VALID_INTERESTS = new Set([
+const VALID_INTERESTS = [
   'Artificial intelligence',
   'Software development',
   'Research',
   'Not sure yet',
-]);
+] as const;
+
+const joinSchema = z.object({
+  name: z.string().trim().min(1, 'Please fill out all required fields.'),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1, 'Please fill out all required fields.')
+    .email('Please enter a valid email address.'),
+  registerNumber: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .min(1, 'Please fill out all required fields.'),
+  phone: z
+    .string()
+    .trim()
+    .min(1, 'Please enter your phone number.')
+    .refine(
+      (val) => {
+        if (!/^\+?[0-9\s-]+$/.test(val)) return false;
+        const digits = val.replace(/\D/g, '');
+        return digits.length >= 10 && digits.length <= 15;
+      },
+      { message: 'Please enter a valid phone number (10–15 digits).' }
+    ),
+  programme: z.string().trim().min(1, 'Please fill out all required fields.'),
+  interest: z.enum(VALID_INTERESTS, {
+    error: 'Please choose a valid area of interest.',
+  }),
+});
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
@@ -45,32 +77,24 @@ export async function POST(request: Request) {
     );
   }
 
-  const name = String(body.name ?? '').trim();
-  const email = String(body.email ?? '').trim().toLowerCase();
-  const registerNumber = String(body.registerNumber ?? '').trim().toUpperCase();
-  const programme = String(body.programme ?? '').trim();
-  const interest = String(body.interest ?? '').trim();
+  const parsed = joinSchema.safeParse({
+    name: typeof body.name === 'string' ? body.name : '',
+    email: typeof body.email === 'string' ? body.email : '',
+    registerNumber: typeof body.registerNumber === 'string' ? body.registerNumber : '',
+    phone: typeof body.phone === 'string' ? body.phone : '',
+    programme: typeof body.programme === 'string' ? body.programme : '',
+    interest: typeof body.interest === 'string' ? body.interest : '',
+  });
 
-  if (!name || !email || !registerNumber || !programme || !interest) {
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
     return NextResponse.json(
-      { error: 'Please fill out all required fields.' },
+      { error: firstIssue?.message || 'Please fill out all required fields.' },
       { status: 400, headers: rlHeaders }
     );
   }
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return NextResponse.json(
-      { error: 'Please enter a valid email address.' },
-      { status: 400, headers: rlHeaders }
-    );
-  }
-
-  if (!VALID_INTERESTS.has(interest)) {
-    return NextResponse.json(
-      { error: 'Please choose a valid area of interest.' },
-      { status: 400, headers: rlHeaders }
-    );
-  }
+  const { name, email, registerNumber, phone, programme, interest } = parsed.data;
 
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -80,6 +104,7 @@ export async function POST(request: Request) {
     name,
     email,
     register_number: registerNumber,
+    phone,
     programme,
     interest,
   });

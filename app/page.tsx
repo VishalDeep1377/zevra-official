@@ -4,9 +4,6 @@ import Hero from "@/components/Hero";
 import Sections from "@/components/Sections";
 import Footer from "@/components/Footer";
 import { SITE_URL } from "@/lib/config";
-import { getMemberStats } from "@/lib/community/member-stats";
-
-export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   alternates: {
@@ -60,9 +57,7 @@ const jsonLd = {
   ],
 };
 
-export default async function HomePage() {
-  const memberStats = await getMemberStats();
-
+export default function HomePage() {
   return (
     <>
       <script
@@ -73,7 +68,7 @@ export default async function HomePage() {
       <Nav />
       <main>
         <Hero />
-        <Sections memberStats={memberStats} />
+        <Sections />
       </main>
       <Footer />
     </>

@@ -5,24 +5,20 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import gsap from "gsap";
-import { useDrag } from "@use-gesture/react";
 import {
-  ArrowRight,
-  ChevronRight,
-  Code2,
   Compass,
   Cpu,
-  FlaskConical,
-  GraduationCap,
-  Layers,
+  Eye,
   LogIn,
-  Orbit,
   Rocket,
-  Search,
   Sparkles,
-  X,
+  UserPlus,
 } from "lucide-react";
 import SafeImage from "./SafeImage";
+import LiquidGlassExpandableSidebar, {
+  type SidebarAccount,
+  type SidebarNavGroup,
+} from "./ui/liquid-glass-expandable-sidebar";
 import { createClient, getSupabasePublicConfig } from "@/lib/supabase/client";
 
 /* ---------------------------------------------------------------
@@ -69,52 +65,6 @@ const sections = [
 
 const links = sections.filter((s) => s.id !== "join");
 
-const drawerNavCards = [
-  {
-    id: "about",
-    num: "01",
-    label: "About",
-    subtitle: "AI & Software Club, SRMIST",
-    Icon: Sparkles,
-  },
-  {
-    id: "focus",
-    num: "02",
-    label: "Focus Areas",
-    subtitle: "ML, GenAI & Full-Stack",
-    Icon: Cpu,
-  },
-  {
-    id: "activities",
-    num: "03",
-    label: "Activities",
-    subtitle: "Workshops & Hackathons",
-    Icon: Rocket,
-  },
-  {
-    id: "identity",
-    num: "04",
-    label: "Identity",
-    subtitle: "Brand & Evolving Intelligence",
-    Icon: Compass,
-  },
-  {
-    id: "vision",
-    num: "05",
-    label: "Vision",
-    subtitle: "Next-Gen Student Builders",
-    Icon: Orbit,
-  },
-] as const;
-
-const ecosystemChips = [
-  { label: "Intelligence", href: "/dashboard/intelligence", Icon: Sparkles },
-  { label: "Academy", href: "/dashboard/learning", Icon: GraduationCap },
-  { label: "Code Studio", href: "/dashboard/development", Icon: Code2 },
-  { label: "Research", href: "/dashboard/research", Icon: FlaskConical },
-  { label: "8 Pillars →", href: "/dashboard", Icon: Layers },
-] as const;
-
 const pad = (n: number) => String(n + 1).padStart(2, "0");
 
 export default function Nav() {
@@ -123,7 +73,6 @@ export default function Nav() {
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
-  const [searchQuery, setSearchQuery] = useState("");
   const [mega, setMega] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -297,7 +246,6 @@ export default function Nav() {
       isClosingRef.current = false;
       setOpen(false);
       setRendered(false);
-      setSearchQuery("");
       document.body.style.overflow = "";
 
       if (targetHash) {
@@ -334,25 +282,27 @@ export default function Nav() {
     gsap.killTweensOf([drawerRef.current, scrimRef.current]);
     gsap.to(scrimRef.current, {
       opacity: 0,
-      duration: 0.22,
+      duration: 0.2,
       ease: "power2.in",
     });
     gsap.to(drawerRef.current, {
-      x: "100%",
-      duration: 0.26,
-      ease: "power3.in",
+      x: -24,
+      opacity: 0,
+      scale: 0.98,
+      duration: 0.22,
+      ease: "power2.in",
       onComplete: finishClose,
     });
   }, [pathname, router]);
 
-  /* ---------- GSAP staggered entrance (wrapped in gsap.context for React 19 Strict Mode) ---------- */
+  /* ---------- GSAP entrance (wrapped in gsap.context for React 19 Strict Mode) ---------- */
   useEffect(() => {
     if (!rendered || !open || !drawerRef.current || !scrimRef.current) return;
 
     const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) {
       gsap.set(scrimRef.current, { opacity: 1 });
-      gsap.set(drawerRef.current, { x: 0 });
+      gsap.set(drawerRef.current, { x: 0, opacity: 1, scale: 1 });
       return;
     }
 
@@ -360,25 +310,12 @@ export default function Nav() {
       gsap.fromTo(
         scrimRef.current,
         { opacity: 0 },
-        { opacity: 1, duration: 0.28, ease: "power2.out" }
+        { opacity: 1, duration: 0.24, ease: "power2.out" }
       );
       gsap.fromTo(
         drawerRef.current,
-        { x: "100%" },
-        { x: "0%", duration: 0.42, ease: "power4.out" }
-      );
-      gsap.fromTo(
-        ".nav-drawer__stagger",
-        { opacity: 0, y: 12 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.34,
-          stagger: 0.04,
-          delay: 0.08,
-          ease: "power3.out",
-          clearProps: "opacity,transform",
-        }
+        { x: -24, opacity: 0, scale: 0.98 },
+        { x: 0, opacity: 1, scale: 1, duration: 0.34, ease: "power3.out" }
       );
     }, drawerRef);
 
@@ -436,51 +373,64 @@ export default function Nav() {
     return () => mq.removeEventListener("change", onChange);
   }, [rendered, closeDrawer]);
 
-  /* ---------- horizontal swipe-to-close (@use-gesture/react) ---------- */
-  const bindDrawerDrag = useDrag(
-    ({ down, movement: [mx], velocity: [vx], event }) => {
-      const target = event?.target as HTMLElement | null;
-      if (target?.closest("[data-no-drawer-drag]")) return;
-      if (!drawerRef.current || isClosingRef.current) return;
-
-      const offset = Math.max(0, mx);
-      if (down) {
-        gsap.set(drawerRef.current, { x: offset });
-      } else if (offset > 85 || vx > 0.45) {
-        closeDrawer({ restoreFocus: true });
-      } else {
-        gsap.to(drawerRef.current, {
-          x: 0,
-          duration: 0.28,
-          ease: "power3.out",
-        });
-      }
-    },
-    {
-      axis: "x",
-      filterTaps: true,
-      bounds: { left: 0 },
-    }
+  const sidebarGroups: SidebarNavGroup[] = useMemo(
+    () => [
+      {
+        id: "explore",
+        label: "Explore",
+        items: [
+          { id: "about", label: "About", href: "/#about", icon: <Sparkles size={17} /> },
+          { id: "focus", label: "Focus Areas", href: "/#focus", icon: <Cpu size={17} /> },
+          { id: "activities", label: "Activities", href: "/#activities", icon: <Rocket size={17} /> },
+          { id: "identity", label: "Identity", href: "/#identity", icon: <Compass size={17} /> },
+          { id: "vision", label: "Vision", href: "/#vision", icon: <Eye size={17} /> },
+          { id: "join", label: "Join Club", href: "/#join", icon: <UserPlus size={17} /> },
+        ],
+      },
+    ],
+    []
   );
 
-  /* ---------- filtered cards & ecosystem chips ---------- */
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-  const filteredCards = useMemo(() => {
-    if (!normalizedQuery) return drawerNavCards;
-    return drawerNavCards.filter(
-      (c) =>
-        c.label.toLowerCase().includes(normalizedQuery) ||
-        c.subtitle.toLowerCase().includes(normalizedQuery) ||
-        c.num.includes(normalizedQuery)
-    );
-  }, [normalizedQuery]);
+  const sidebarAccount: SidebarAccount = useMemo(() => {
+    if (authUser) {
+      const parts = authUser.label.trim().split(/\s+/);
+      const initials =
+        parts.length >= 2
+          ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+          : authUser.label.slice(0, 2).toUpperCase();
+      return {
+        id: "dashboard",
+        name: authUser.label,
+        detail: "MY ZEVRA Dashboard",
+        initials,
+        avatarUrl: authUser.avatarUrl,
+        href: "/dashboard",
+      };
+    }
+    return {
+      id: "signin",
+      name: "Sign In",
+      detail: "Open MY ZEVRA",
+      initials: "ZV",
+      href: "/login",
+    };
+  }, [authUser]);
 
-  const filteredChips = useMemo(() => {
-    if (!normalizedQuery) return ecosystemChips;
-    return ecosystemChips.filter((chip) =>
-      chip.label.toLowerCase().includes(normalizedQuery)
-    );
-  }, [normalizedQuery]);
+  const handleSidebarNavigate = useCallback(
+    (
+      item: { id: string; href: string },
+      event: React.MouseEvent<HTMLAnchorElement>
+    ) => {
+      event.preventDefault();
+      if (item.href.startsWith("/#")) {
+        closeDrawer({ restoreFocus: false, targetHash: item.href.slice(1) });
+        return;
+      }
+      closeDrawer({ restoreFocus: false });
+      router.push(item.href);
+    },
+    [closeDrawer, router]
+  );
 
   const closeAll = () => {
     if (rendered) closeDrawer({ restoreFocus: false });
@@ -620,245 +570,56 @@ export default function Nav() {
         </div>
       </header>
 
-      {/* ---------- Advance++ Mobile Drawer (Portaled to document.body) ---------- */}
+      {/* ---------- Floating Liquid Glass Mobile Sidebar (Portaled to document.body) ---------- */}
       {mounted &&
         rendered &&
         createPortal(
-          <div className="nav-drawer-root">
+          <div className="nav-glass-overlay">
             <div
               ref={scrimRef}
-              className="nav-drawer__scrim"
+              className="nav-glass-backdrop"
               aria-hidden="true"
               onClick={() => closeDrawer({ restoreFocus: true })}
             />
 
-            <aside
+            <div
               id="nav-drawer"
               ref={drawerRef}
               role="dialog"
               aria-modal="true"
               aria-label="Mobile Navigation"
-              className="nav-drawer"
-              {...bindDrawerDrag()}
+              className="nav-glass-shell"
             >
-              {/* Zone 1: Sticky Glass Header + Search */}
-              <div className="nav-drawer__head">
-                <div className="nav-drawer__head-row">
-                  <Link
-                    href="/"
-                    className="nav-drawer__brand"
-                    onClick={() => closeDrawer({ restoreFocus: false })}
-                  >
-                    <span className="nav-drawer__logo-halo">
-                      <SafeImage
-                        src="/brand/zevra-z-mark.png"
-                        alt="ZEVRA"
-                        className="nav-drawer__logo"
-                        fallback={<span className="nav__mark--text">Z</span>}
-                      />
-                    </span>
-                    <span className="nav-drawer__wordmark">ZEVRA</span>
-                    <span className="nav-drawer__pill">
-                      <span className="nav-drawer__pill-dot" aria-hidden="true" />
-                      <span>SRMIST · LIVE</span>
-                    </span>
-                  </Link>
-
-                  <button
-                    type="button"
-                    className="nav-drawer__close"
-                    aria-label="Close navigation drawer"
-                    onClick={() => closeDrawer({ restoreFocus: true })}
-                  >
-                    <X size={18} aria-hidden="true" />
-                  </button>
-                </div>
-
-                <div className="nav-drawer__search-wrap" data-no-drawer-drag="true">
-                  <Search size={16} className="nav-drawer__search-icon" aria-hidden="true" />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Explore ZEVRA..."
-                    aria-label="Filter navigation and ecosystem"
-                    className="nav-drawer__search-input"
+              <LiquidGlassExpandableSidebar
+                theme="dark"
+                accent="#e5c17b"
+                glass={{
+                  blur: 10,
+                  opacity: 0.14,
+                  saturation: 1.4,
+                  edge: 0.85,
+                  distortion: 20,
+                  tint: "#0b0e17",
+                }}
+                selectionLight={1}
+                brand="ZEVRA"
+                brandDetail="SRMIST · AI Club"
+                brandIcon={
+                  <SafeImage
+                    src="/brand/zevra-z-mark.png"
+                    alt=""
+                    className="nav-glass-mark"
+                    fallback={<span className="nav__mark--text">Z</span>}
                   />
-                  {searchQuery.length > 0 ? (
-                    <button
-                      type="button"
-                      className="nav-drawer__search-clear"
-                      aria-label="Clear search"
-                      onClick={() => setSearchQuery("")}
-                    >
-                      <X size={14} aria-hidden="true" />
-                    </button>
-                  ) : (
-                    <kbd className="nav-drawer__kbd" aria-hidden="true">⌘K</kbd>
-                  )}
-                </div>
-              </div>
-
-              {/* Zone 2: Scrollable Middle Body */}
-              <div className="nav-drawer__body">
-                {filteredCards.length > 0 && (
-                  <div className="nav-drawer__section">
-                    <p className="nav-drawer__label nav-drawer__stagger">NAVIGATION</p>
-                    <nav
-                      aria-label="Mobile sections"
-                      className={`nav-drawer__cards${normalizedQuery ? "" : " nav-drawer__bento"}`}
-                    >
-                      {filteredCards.map((card, idx) => {
-                        const Icon = card.Icon;
-                        const isActive = active === card.id;
-                        const isHero = !normalizedQuery && idx === 0;
-                        const isSplit = !normalizedQuery && (idx === 1 || idx === 2);
-                        return (
-                          <a
-                            key={card.id}
-                            href={`/#${card.id}`}
-                            className={`nav-drawer__card nav-drawer__stagger${isActive ? " is-active" : ""}${isHero ? " is-hero" : ""}${isSplit ? " is-split" : ""}`}
-                            aria-current={isActive ? "location" : undefined}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              closeDrawer({ restoreFocus: false, targetHash: `#${card.id}` });
-                            }}
-                          >
-                            <span className="nav-drawer__card-icon" aria-hidden="true">
-                              <Icon size={17} />
-                            </span>
-                            <span className="nav-drawer__card-meta">
-                              <span className="nav-drawer__card-top">
-                                <span className="nav-drawer__card-num">{card.num}</span>
-                                <span className="nav-drawer__card-title">{card.label}</span>
-                              </span>
-                              <span className="nav-drawer__card-sub">{card.subtitle}</span>
-                            </span>
-                            <ChevronRight size={16} className="nav-drawer__card-arrow" aria-hidden="true" />
-                          </a>
-                        );
-                      })}
-                    </nav>
-                  </div>
-                )}
-
-                {filteredChips.length > 0 && (
-                  <div className="nav-drawer__section">
-                    <p className="nav-drawer__label nav-drawer__stagger">ECOSYSTEM</p>
-                    <div
-                      className="nav-drawer__eco-strip nav-drawer__ecosystem nav-drawer__stagger"
-                      data-no-drawer-drag="true"
-                    >
-                      {filteredChips.map((chip, idx) => {
-                        const ChipIcon = chip.Icon;
-                        const tone = idx % 2 === 0 ? "gold" : "blue";
-                        return (
-                          <Link
-                            key={chip.href}
-                            href={chip.href}
-                            className={`nav-drawer__eco-chip nav-drawer__eco-chip--${tone}`}
-                            onClick={() => closeDrawer({ restoreFocus: false })}
-                          >
-                            <ChipIcon size={14} aria-hidden="true" />
-                            <span>{chip.label}</span>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {filteredCards.length === 0 && filteredChips.length === 0 && (
-                  <div className="nav-drawer__empty">
-                    <p>No matches for &ldquo;{searchQuery}&rdquo;</p>
-                    <button
-                      type="button"
-                      className="nav-drawer__empty-btn"
-                      onClick={() => setSearchQuery("")}
-                    >
-                      Reset filter
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Zone 3: Sticky Bottom Floating Action Dock */}
-              <div className="nav-drawer__dock">
-                {authUser ? (
-                  <div className="nav-drawer__dock-auth">
-                    <div className="nav-drawer__user-chip">
-                      {authUser.avatarUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={authUser.avatarUrl} alt="" className="nav__avatar" />
-                      ) : (
-                        <span className="nav__avatar nav__avatar--initial" aria-hidden="true">
-                          {authUser.label.slice(0, 1).toUpperCase()}
-                        </span>
-                      )}
-                      <span className="nav-drawer__user-name">{authUser.label}</span>
-                    </div>
-                    <Link
-                      href="/dashboard"
-                      className="nav-drawer__btn nav-drawer__btn--gold"
-                      onClick={() => closeDrawer({ restoreFocus: false })}
-                    >
-                      <span>Open Dashboard</span>
-                      <ArrowRight size={15} aria-hidden="true" />
-                    </Link>
-                  </div>
-                ) : (
-                  <div className="nav-drawer__dock-grid">
-                    <a
-                      href="/#join"
-                      className="nav-drawer__btn nav-drawer__btn--glass"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        closeDrawer({ restoreFocus: false, targetHash: "#join" });
-                      }}
-                    >
-                      <span>Join Club</span>
-                    </a>
-                    <Link
-                      href="/login"
-                      className="nav-drawer__btn nav-drawer__btn--gold"
-                      onClick={() => closeDrawer({ restoreFocus: false })}
-                    >
-                      <span>Sign In</span>
-                      <ArrowRight size={15} aria-hidden="true" />
-                    </Link>
-                  </div>
-                )}
-
-                <div className="nav-drawer__micro">
-                  <div className="nav-drawer__socials">
-                    <a
-                      href="https://www.instagram.com/zevra._official/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="ZEVRA Instagram"
-                      className="nav-drawer__social"
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="2" y="2" width="20" height="20" rx="5" />
-                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-                      </svg>
-                    </a>
-                    <a
-                      href="mailto:zevra.srm.official@gmail.com"
-                      aria-label="Email ZEVRA"
-                      className="nav-drawer__social"
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="2" y="4" width="20" height="16" rx="2" />
-                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                      </svg>
-                    </a>
-                  </div>
-                  <span className="nav-drawer__motto">Where Intelligence Evolves</span>
-                </div>
-              </div>
-            </aside>
+                }
+                groups={sidebarGroups}
+                account={sidebarAccount}
+                activeId={active || undefined}
+                closeable
+                onClose={() => closeDrawer({ restoreFocus: true })}
+                onNavigate={handleSidebarNavigate}
+              />
+            </div>
           </div>,
           document.body
         )}

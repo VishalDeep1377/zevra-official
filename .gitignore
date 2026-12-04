@@ -46,3 +46,4 @@ dist/
 build/
 .env
 .env.local
+public/images/inauguration/
